@@ -1,0 +1,71 @@
+// Builds public/index.html from src/: the designer template, the pricebook, the sample job and the site mapper.
+// Run: node build.js
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const src = (f) => fs.readFileSync(path.join(__dirname, "src", f), "utf8");
+
+let s = src("app.template.html");
+function rep(a, b) {
+  const n = s.split(a).length - 1;
+  if (n !== 1) throw new Error(`expected 1 match, found ${n}: ${a.slice(0, 70)}`);
+  s = s.replace(a, () => b);
+}
+
+// Styles for the map picker
+rep("[hidden]{", `.mm{position:fixed;inset:0;z-index:50;background:var(--panel);display:flex;flex-direction:column}
+.mm-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.mm-top input,.mm-top select{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:14px var(--f-body);background:var(--panel);color:var(--ink)}
+#mapAddr{flex:1;min-width:220px}#mapAc{flex:1;min-width:260px}#mapAc gmp-place-autocomplete{width:100%}
+.mm-body{position:relative;flex:1;min-height:0}#gmap{position:absolute;inset:0;background:#20303c}
+#mapFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffb300;box-shadow:0 0 0 4000px rgba(0,0,0,.28);pointer-events:none;max-width:none}
+#mapMsg{padding:8px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+[hidden]{`);
+
+// Site map panel at the top of the Design tab
+rep(`    <aside class="insp">\n`, `    <aside class="insp">
+      <div class="sec stack" id="mapBox">
+        <h3>Site map</h3>
+        <div class="muted" style="font-size:12px" id="mapNote"></div>
+        <div class="row"><button class="btn primary" id="mapOpen">Find property…</button><button class="btn" id="mapAuto">Auto-map site</button></div>
+        <div class="row" style="font-size:13px;gap:10px"><label style="display:flex;gap:6px;align-items:center">Foundation beds <input type="number" id="mapBed" min="0" max="15" step="1" style="width:52px"> ft</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapWoods"> Leave out trees</label></div>
+        <div class="row" id="mapKeyRow" hidden><input id="mapKey" placeholder="Google Maps key (this device only)" style="flex:1"><button class="btn" id="mapKeySave">Save</button></div>
+        <div id="mapStatus" class="muted" style="font-size:12px"></div>
+      </div>
+`);
+rep(`<div class="toast" id="toast" hidden></div>`, `<div class="mm" id="mapModal" hidden>
+  <div class="mm-top"><span id="mapAc"></span><input id="mapAddr" placeholder="Property address, or lat, lng"><button class="btn" id="mapFind">Find</button>
+    <select id="mapSize" title="How much ground the drawing covers"><option value="20">Standard lot (about 240 ft square)</option><option value="19">Large lot (about 480 ft square)</option></select>
+    <button class="btn primary" id="mapUse">Use this view</button><button class="btn" id="mapClose">Cancel</button></div>
+  <div class="mm-body"><div id="gmap"></div><div id="mapFrame"></div></div>
+  <div id="mapMsg"></div>
+</div>
+<div class="toast" id="toast" hidden></div>`);
+
+// Property line tool and area type
+rep(`{k:"bed",label:"Bed",area:1}\n];`, `{k:"bed",label:"Bed",area:1},{k:"lot",label:"Property line",area:1}\n];`);
+rep(`case"lawn":case"building":case"drive":case"walk":case"bed":{`, `case"lawn":case"building":case"drive":case"walk":case"bed":case"lot":{`);
+rep(`bed:{label:"Bed (no heads)",fill:"rgba(138,90,43,.22)",stroke:"#8a5a2b"}};`, `bed:{label:"Bed (no heads)",fill:"rgba(138,90,43,.22)",stroke:"#8a5a2b"},lot:{label:"Property line",fill:"none",stroke:"#e07b00"}};`);
+rep(`stroke-dasharray="\${a.type==="lawn"?"6 4":""}"`, `stroke-dasharray="\${a.type==="lawn"?"6 4":a.type==="lot"?"12 4 3 4":""}"`);
+// Map aerial as the drawing background (government photo in printed PDFs)
+rep(`<image href="\${job.bg.src}"`, `<image href="\${bgHref(forExport)}"`);
+// The layout engine ignores property lines
+rep(`(job.areas||[]).forEach(a=>{const P=a.pts;`, `(job.areas||[]).filter(a=>a.type!=="lot").forEach(a=>{const P=a.pts;`);
+rep(`function allEdges(){const E=[];(job.areas||[])`, `function allEdges(){const E=[];(job.areas||[]).filter(a=>a.type!=="lot")`);
+// Continue mapping once the salesman finishes tracing a property line
+rep(`job.areas.push(a);sel=a.id;}}`, `job.areas.push(a);sel=a.id;if(a.type==="lot")setTimeout(()=>window.onLotDrawn&&window.onLotDrawn());}}`);
+rep(`function changed(){save();renderCanvas();renderInspector();renderAuto();renderChip();}`, `function changed(){save();renderCanvas();renderInspector();renderAuto();renderChip();renderMapBox();}`);
+// Mapper code, then load server settings at boot
+rep(`job=load()||sampleJob();`, src("mapper.js") + `\njob=load()||sampleJob();`);
+rep(`renderJob();renderChip();\n`, `renderJob();renderChip();loadCfg();\n`);
+
+s = s.replace("__PB__", () => src("pb.json")).replace("__SAMPLE__", () => src("sample.json"));
+const page = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+${s}
+</body></html>
+`;
+fs.mkdirSync(path.join(__dirname, "public"), { recursive: true });
+fs.writeFileSync(path.join(__dirname, "public", "index.html"), page);
+console.log("built public/index.html", page.length, "bytes");

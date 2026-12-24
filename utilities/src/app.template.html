@@ -1,0 +1,1051 @@
+<title>Hydro-Tech Utilities</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: app bar + step tabs; Design step = drawing canvas with a side inspector, stacks below 900px */
+:root{
+  --bg:#f3f6f8; --panel:#ffffff; --ink:#13232f; --muted:#5b6b78; --line:#d6dee5;
+  --brand:#1d4e89; --brand-ink:#ffffff; --brand-soft:#e3ecf7; --turf:#2f8a4c;
+  --warn:#a15c00; --warn-bg:#fff3e0; --bad:#b3261e; --ok:#2f8a4c; --canvas:#fbfcfd; --grid:#e8edf1;
+  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171e; --panel:#16212b; --ink:#e6edf3; --muted:#93a4b3; --line:#2a3946;
+  --brand:#6ea8ef; --brand-ink:#0b1622; --brand-soft:#1c2f45; --turf:#5cc27e;
+  --warn:#f0b35a; --warn-bg:#33270f; --bad:#ff8a80; --ok:#5cc27e; --canvas:#1b2732; --grid:#22313d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171e; --panel:#16212b; --ink:#e6edf3; --muted:#93a4b3; --line:#2a3946;
+  --brand:#6ea8ef; --brand-ink:#0b1622; --brand-soft:#1c2f45; --turf:#5cc27e;
+  --warn:#f0b35a; --warn-bg:#33270f; --bad:#ff8a80; --ok:#5cc27e; --canvas:#1b2732; --grid:#22313d; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.brand{font-family:var(--f-display);font-weight:800;letter-spacing:.02em;font-size:17px;color:var(--brand);display:flex;align-items:center;gap:8px}
+.brand small{font-family:var(--f-body);font-weight:500;color:var(--muted);font-size:12px;letter-spacing:0}
+nav.steps{display:flex;gap:4px;flex-wrap:wrap}
+nav.steps button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 12px;border-radius:6px;font:600 13px var(--f-body);cursor:pointer}
+nav.steps button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.apps{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:8px}.apps .app{padding:5px 10px;border-radius:6px;font:600 12px var(--f-body);color:var(--muted);text-decoration:none}.apps .app.on{background:var(--brand-soft);color:var(--brand)}.apps a.app:hover{color:var(--brand)}
+.jobchip{margin-left:auto;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px;max-width:1500px;margin:0 auto}
+h2{font-family:var(--f-display);font-weight:700;font-size:20px;margin:0;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:700;font-size:14px;margin:0 0 8px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+input,select,textarea{font:400 14px var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 9px;width:100%;min-width:0}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:6px;font:600 13px var(--f-body);cursor:pointer}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--brand-soft);color:var(--brand)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.ok{color:var(--ok);background:transparent;border:1px solid var(--ok)}
+.flags{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.flags li{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:7px 10px;font-size:13px}
+.checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px}.checks .ok{color:var(--ok)}.checks .no{color:var(--muted)}
+.flags li.ok{background:transparent;color:var(--ok);border:1px solid var(--ok)}
+.juris{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg);display:grid;gap:8px}
+.juris b{font-family:var(--f-display);font-size:16px}
+/* design step */
+.design{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media (max-width:900px){.design{grid-template-columns:1fr}}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tool{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 9px;border-radius:6px;font:500 12px var(--f-body);cursor:pointer}
+.tool svg{width:18px;height:18px;flex:none}
+.tool[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:700}
+.toolsep{width:1px;background:var(--line);margin:0 2px}
+.cvwrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--canvas);height:min(72vh,780px);min-height:420px;touch-action:none}
+#cv{width:100%;height:100%;display:block;cursor:crosshair;user-select:none}
+#cv.select{cursor:default}
+.cvhud{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
+.cvhud .btn{padding:5px 9px;font-size:12px}
+.cvtip{position:absolute;right:10px;top:10px;max-width:60%;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;color:var(--muted)}
+.insp{display:flex;flex-direction:column;gap:12px}
+.zchips{display:flex;flex-wrap:wrap;gap:6px}
+.zchip{border:2px solid transparent;border-radius:6px;padding:4px 9px;font:700 12px var(--f-body);color:#fff;cursor:pointer}
+.zchip[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:6px 6px}
+table.t td{border-bottom:1px solid var(--line);padding:6px 6px;vertical-align:top}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t select{padding:3px 5px;font-size:12px}
+.tscroll{overflow-x:auto}
+.totals{display:grid;grid-template-columns:1fr auto;gap:4px 18px;font-variant-numeric:tabular-nums;max-width:380px;margin-left:auto}
+.totals .big{font-family:var(--f-display);font-weight:800;font-size:20px}
+.est{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media (max-width:900px){.est{grid-template-columns:1fr}}
+.outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.out{display:flex;flex-direction:column;gap:8px}
+.out .fmt{font:600 11px var(--f-mono);color:var(--muted);letter-spacing:.04em}
+.out h4{margin:0;font-family:var(--f-display);font-size:16px}
+.out p{margin:0;color:var(--muted);font-size:13px;flex:1}
+pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;max-height:340px;overflow:auto;font:12px/1.5 var(--f-mono);margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:13px;z-index:20}
+.sample{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:8px 12px;font-size:13px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px}
+.chk input{width:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="bar">
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Hydro-Tech Utilities</span> <small>Install Designer · <span id="mkChip"></span></small></div>
+  <nav class="steps" role="tablist">
+    <button role="tab" data-tab="job" aria-selected="true">1 · Job &amp; site</button>
+    <button role="tab" data-tab="design" aria-selected="false">2 · Design</button>
+    <button role="tab" data-tab="est" aria-selected="false">3 · Estimate</button>
+    <button role="tab" data-tab="out" aria-selected="false">4 · Outputs</button>
+  </nav>
+  <div class="jobchip"><span id="chipName"></span><span id="chipTotal" class="pill"></span>
+    <button class="btn" id="btnNew">New job</button>
+    <label class="btn" for="loadJob" style="cursor:pointer">Open job…</label><input type="file" id="loadJob" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<main>
+<!-- STEP 1 -->
+<section id="tab-job" class="stack">
+  <div id="sampleNote" class="sample" hidden>Sample job loaded: 100 Sample Ct, priced from the package pricebook. Click <b>New job</b> to start a blank one.</div>
+  <div class="grid g2">
+    <div class="sec stack">
+      <label class="f">Market<select id="j_market"></select></label>
+      <h3>Customer</h3>
+      <div class="grid g2">
+        <label class="f">Customer name<input id="j_customer"></label>
+        <label class="f">Phone<input id="j_phone"></label>
+        <label class="f">Email<input id="j_email"></label>
+        <label class="f">Salesman<input id="j_salesman"></label>
+      </div>
+      <h3>Property</h3>
+      <label class="f">Street address<input id="j_street" placeholder="123 Main St"></label>
+      <div class="grid g3">
+        <label class="f">City / town<input id="j_city"></label>
+        <label class="f">State<input id="j_state" maxlength="2"></label>
+        <label class="f">ZIP<input id="j_zip" inputmode="numeric" maxlength="5"></label>
+      </div>
+      <div class="row"><a id="mapsLink" class="btn" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+        <span class="muted" style="font-size:12px">Switch to satellite, take a screenshot, then add it as the background in step 2.</span></div>
+    </div>
+    <div class="sec stack">
+      <h3>Backflow &amp; permit jurisdiction</h3>
+      <div class="juris" id="jurisBox"></div>
+      <div class="grid g2">
+        <label class="f">Permit jurisdiction<select id="j_juris"></select></label>
+        <label class="f">Water purveyor (backflow authority)<input id="j_purveyor"></label>
+        <label class="f">Permit #<input id="j_permitNo" placeholder="Add once issued"></label>
+      </div>
+    </div>
+  </div>
+  <div class="grid g2">
+    <div class="sec stack">
+      <h3>Package &amp; connection</h3>
+      <div class="grid g2">
+        <label class="f">Package<select id="j_tier"><option value="G">Gold: Pro-C controller</option><option value="P">Platinum: Hydrawise Wi-Fi</option><option value="D">Diamond: Hydrawise + master valve</option></select></label>
+        <label class="f">Water connection<select id="j_conn">
+          <option value="OUT-PVB34">Outdoor tap, 3/4" PVB</option><option value="OUT-RPZ34">Outdoor tap, 3/4" RPZ</option>
+          <option value="IN-PVB34">Indoor tap, 3/4" PVB</option><option value="IN-PVB1">Indoor tap, 1" PVB</option><option value="IN-RPZ34">Indoor tap, 3/4" RPZ</option></select></label>
+        <label class="f"><span id="driveLbl">Drive time from the shop</span><select id="j_drive">
+          <option value="00-15">0–15 min</option><option value="16-30">16–30 min</option><option value="31-45">31–45 min</option><option value="46-60">46–60 min</option><option value="61-90">61–90 min</option><option value="91-120">91–120 min</option></select></label>
+        <label class="chk" id="wifiWrap"><input type="checkbox" id="j_wifi"> Upgrade Gold to Hydrawise Wi-Fi</label>
+      </div>
+    </div>
+    <div class="sec stack">
+      <h3>Schedule &amp; warranty</h3>
+      <div class="grid g3">
+        <label class="f">Proposal date<input type="date" id="j_date"></label>
+        <label class="f">Install date<input type="date" id="j_installDate"></label>
+        <label class="f">Warranty start<input type="date" id="j_warrantyStart"></label>
+        <label class="f">Crew size<input type="number" min="1" id="j_crew"></label>
+        <label class="f">Hours / day<input type="number" min="1" id="j_hpd"></label>
+      </div>
+      <label class="f">Notes for the crew and proposal<textarea id="j_notes"></textarea></label>
+    </div>
+  </div>
+  <details class="sec" id="mkSettings"><summary style="cursor:pointer;font:700 14px var(--f-display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)">Market settings · <span id="mkName"></span></summary>
+    <div class="stack" style="margin-top:12px">
+      <div class="muted" style="font-size:12px">Used on the schematic, pick lists, requisition, summary and the ServiceTitan import. All markets share the package pricebook. Changes here are saved in this browser.</div>
+      <div class="grid g3" id="mkFields"></div>
+      <div class="row"><button class="btn" id="mkReset">Reset this market</button></div>
+    </div>
+  </details>
+</section>
+
+<!-- STEP 2 -->
+<section id="tab-design" hidden>
+  <div class="design">
+    <div>
+      <div class="tools" id="tools"></div>
+      <div class="cvwrap" id="cvwrap">
+        <svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="cvtip" id="cvtip"></div>
+        <div class="cvhud">
+          <button class="btn" id="zIn" aria-label="Zoom in">＋</button><button class="btn" id="zOut" aria-label="Zoom out">－</button><button class="btn" id="zFit">Fit</button>
+          <button class="btn" id="finishLine" hidden>Finish line</button><button class="btn" id="undo">Undo</button>
+        </div>
+      </div>
+    </div>
+    <aside class="insp">
+      <div class="sec stack">
+        <h3>Active zone</h3>
+        <div class="zchips" id="zchips"></div>
+        <div class="muted" style="font-size:12px">New heads and valves go on the active zone. Drop one valve per zone.</div>
+      </div>
+      <div class="sec" id="selBox" hidden></div>
+      <div class="sec stack" id="autoBox"></div>
+      <div class="sec">
+        <h3>Zones</h3>
+        <div class="tscroll"><table class="t" id="zoneTable"></table></div>
+      </div>
+      <div class="sec stack">
+        <h3>Drawing</h3>
+        <div class="row" style="font-size:13px"><span>Scale:</span><b id="scaleLbl"></b></div>
+        <div id="scaleAsk" class="row" hidden><input type="number" id="scaleFt" placeholder="Feet between points" style="flex:1"><button class="btn primary" id="scaleOk">Set</button></div>
+        <div class="row" style="font-size:13px" id="lenLbl"></div>
+        <div class="row">
+          <label class="btn" for="bgFile" style="cursor:pointer">Add background image…</label><input type="file" id="bgFile" accept="image/*" hidden>
+          <button class="btn" id="bgClear">Remove</button>
+        </div>
+        <label class="f">Background opacity<input type="range" id="bgOp" min="0.1" max="1" step="0.05"></label>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- STEP 3 -->
+<section id="tab-est" hidden>
+  <div class="est">
+    <div class="sec stack">
+      <div class="row" style="justify-content:space-between"><h2>Estimate</h2><span class="muted" id="estMeta"></span></div>
+      <div class="tscroll"><table class="t" id="estTable"></table></div>
+      <div class="totals" id="totals"></div>
+    </div>
+    <div class="stack">
+      <div class="sec stack">
+        <h3>Site conditions</h3>
+        <div class="grid g2">
+          <label class="chk"><input type="checkbox" id="s_meticulous"> Meticulous property</label>
+          <label class="chk"><input type="checkbox" id="s_roots"> Heavy roots</label>
+          <label class="chk"><input type="checkbox" id="s_rocky"> Rocky soil</label>
+          <label class="chk"><input type="checkbox" id="s_sandy"> Sandy soil credit</label>
+        </div>
+        <div class="grid g2">
+          <label class="f">Driveway bores ≤10 ft<input type="number" min="0" id="s_drv10"></label>
+          <label class="f">Driveway bores 10–20 ft<input type="number" min="0" id="s_drv20"></label>
+          <label class="f">Sidewalk bores<input type="number" min="0" id="s_walk"></label>
+          <label class="f">Paver walk bores<input type="number" min="0" id="s_paver"></label>
+          <label class="f">Driveway cuts<input type="number" min="0" id="s_drvcut"></label>
+          <label class="f">Hand digging (ft)<input type="number" min="0" id="s_handdig"></label>
+          <label class="f">Private utility crossings<input type="number" min="0" id="s_util"></label>
+          <label class="f">Extra copper (ft)<input type="number" min="0" id="s_copper"></label>
+          <label class="f">Extra PEX/CPVC (ft)<input type="number" min="0" id="s_pex"></label>
+          <label class="f">Additional water taps<input type="number" min="0" id="s_tap"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="s_hardship"> Plumbing hardship</label>
+      </div>
+      <div class="sec stack">
+        <h3>ServiceTitan estimate import</h3>
+        <div id="stBox" class="stack"></div>
+      </div>
+      <div class="sec stack">
+        <h3>Discounts &amp; extras</h3>
+        <div class="grid g2">
+          <label class="f">Promotion / rebate ($)<input type="number" min="0" id="s_promo"></label>
+          <label class="f">Sales discount ($)<input type="number" min="0" id="s_discount"></label>
+        </div>
+        <div id="customBox" class="stack"></div>
+        <button class="btn" id="addCustom">Add custom line</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 4 -->
+<section id="tab-out" class="stack" hidden>
+  <div class="sec stack">
+    <div class="row" style="justify-content:space-between"><h2>Flags before scheduling</h2><button class="btn primary" id="dlZip">Download full package (.zip)</button></div>
+    <ul class="flags" id="flagList"></ul>
+    <div class="muted" id="dlNote" style="font-size:12px"></div>
+  </div>
+  <div class="outs" id="outs"></div>
+  <div class="sec stack"><div class="row" style="justify-content:space-between"><h3 id="prevTitle" style="margin:0">Preview</h3></div><pre class="prev" id="prev"></pre></div>
+</section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const PB=__PB__;
+const SAMPLE=__SAMPLE__;
+const MARKETS={
+ htic:{label:"Hydro-Tech Irrigation",name:"Hydro-Tech Irrigation",short:"Hydro-Tech",state:"VA",addr:"45610 Woodland Road Suite 100, Sterling, VA 20166",phone:"(703) 263-2266",web:"WWW.HTIVA.COM",bu:"HTO - IRR INS",inv:"Elmwood - Main",shop:"Sterling",thanksCode:"HTIVA",thanksId:"117981608",thanksDesc:"Thank you for choosing Hydro-Tech"},
+ quality:{label:"Quality Irrigation",name:"Quality Irrigation",short:"Quality Irrigation",state:"NE",addr:"15010 A Circle, Omaha, NE 68144",phone:"(402) 672-9297",web:"WWW.QUALITY-IRRIGATION.COM",bu:"",inv:"",shop:"Omaha",thanksCode:"",thanksId:"",thanksDesc:""},
+ pro:{label:"Pro Outdoor",name:"Pro Outdoor",short:"Pro Outdoor",state:"MO",addr:"304 TCW Ct, Lake St Louis, MO 63367",phone:"(636) 695-7804",web:"WWW.PROOUTDOOR.COM",bu:"",inv:"",shop:"Lake St Louis",thanksCode:"",thanksId:"",thanksDesc:""},
+ eco:{label:"Ecosystems Total Outdoor Solutions",name:"Ecosystems Total Outdoor Solutions",short:"Ecosystems",state:"NJ",addr:"900 NJ-33, Freehold, NJ 07728",phone:"",web:"WWW.ECOSYSTEMSNJ.COM",bu:"",inv:"",shop:"Freehold",thanksCode:"",thanksId:"",thanksDesc:""}};
+const MK_FIELDS=[["name","Company name"],["short","Short name (used in sentences)"],["phone","Phone"],["addr","Office address"],["web","Website"],["shop","Shop / drive-time origin"],
+ ["bu","ServiceTitan business unit"],["inv","Inventory location"],["thanksCode","Thank-you line code"],["thanksId","Thank-you line Sku.Id"],["thanksDesc","Thank-you line description"]];
+const MK_LS="install-designer-markets";
+function mkOver(){try{return JSON.parse(localStorage.getItem(MK_LS)||"{}")}catch(e){return{}}}
+function mk(){const k=MARKETS[job.market]?job.market:"htic",o=mkOver()[k]||{},m=Object.assign({},MARKETS[k],o);
+ m.key=k;m.name=m.name||m.label;m.short=m.short||m.name;return m}
+function mkMissing(){const m=mk(),o=Object.assign({},MARKETS[m.key],mkOver()[m.key]||{});return MK_FIELDS.filter(([f])=>f!=="short"&&!String(o[f]||"").trim()).map(([,l])=>l)}
+const EQUIP_HDR=["Equipment name","Installed on","Status (Installed/Replaced)","Type","Capacity","Manufacturer","Model","Serial Number","Asset #","Brand","Manufacturer Warranty Start Date","Manufacturer Warranty End Date","Service Provider Warranty Start Date","Service Provider Warranty End Date","Memo","Manufactured on","System","Import ID","Parent Import ID"];
+
+/* ---------- Jurisdictions (offline lookup by ZIP; the hosted version swaps this for Google geocoding + utility GIS) ---------- */
+const JURIS={
+ LDN:{name:"Loudoun County",permit:"PKG-PERMIT-LDN",purveyor:"Loudoun Water"},
+ FFX:{name:"Fairfax County",permit:"PKG-PERMIT-FFX",purveyor:"Fairfax Water"},
+ PWC:{name:"Prince William County",permit:"PKG-PERMIT-PWC",purveyor:"Prince William Water"},
+ ARL:{name:"Arlington County",permit:"PKG-PERMIT-ARL",permitOut:"PKG-PERMIT-ARL-OUT",purveyor:"Arlington County Water"},
+ FAUQ:{name:"Fauquier County",permit:"PKG-PERMIT-FAUQ",purveyor:"Fauquier County Water & Sanitation Authority"},
+ STAF:{name:"Stafford County",permit:"PKG-PERMIT-STAF",purveyor:"Stafford County Utilities"},
+ CFFX:{name:"City of Fairfax",permit:"PKG-PERMIT-CFFX",purveyor:"Fairfax Water"},
+ ALEX:{name:"City of Alexandria",permit:"PKG-PERMIT-ALEX",purveyor:"Virginia American Water"},
+ FCH:{name:"City of Falls Church",permit:"PKG-PERMIT-FCH",purveyor:"Fairfax Water"},
+ MAN:{name:"City of Manassas",permit:"PKG-PERMIT-MAN",purveyor:"City of Manassas Utilities"},
+ HERN:{name:"Town of Herndon",permit:"PKG-PERMIT-HERN",purveyor:"Town of Herndon"},
+ WARR:{name:"Town of Warrenton",permit:"PKG-PERMIT-WARR",purveyor:"Town of Warrenton"},
+ FREDMD:{name:"Frederick County, MD",permit:"PKG-PERMIT-FRED-MD",purveyor:"Frederick County Water & Sewer"},
+ MD:{name:"Maryland (other)",permit:"PKG-PERMIT-MD-BFI",purveyor:"WSSC Water"}
+};
+const ZIPS={};
+const z=(key,list,note,purv)=>list.split(" ").forEach(x=>ZIPS[x]={key,note,purv});
+z("LDN","20105 20118 20129 20134 20135 20147 20148 20152 20164 20165 20166 20197");
+z("LDN","20175 20176","Leesburg: inside town limits the purveyor is Town of Leesburg Utilities; outside it is Loudoun Water.","Town of Leesburg Utilities");
+z("LDN","20132","Purcellville: town water inside town limits.","Town of Purcellville");
+z("LDN","20141","Round Hill: town water may apply.","Town of Round Hill");
+z("LDN","20158","Hamilton: town water may apply.","Town of Hamilton");
+z("LDN","20180","Lovettsville: town water may apply.","Town of Lovettsville");
+z("LDN","20117","Middleburg: town water may apply.","Town of Middleburg");
+z("FFX","20120 20121 20124 20151 20171 20190 20191 20194 22003 22015 22027 22031 22032 22033 22035 22039 22041 22042 22043 22044 22060 22066 22079 22101 22102 22124 22150 22151 22152 22153 22182 22303 22306 22307 22308 22309 22310 22312 22315");
+z("FFX","22180 22181","Vienna: inside town limits the purveyor is Town of Vienna.","Town of Vienna");
+z("HERN","20170","20170 also covers unincorporated Fairfax County. Use Fairfax County if outside Herndon town limits.");
+z("CFFX","22030","22030 also covers Fairfax County. Use Fairfax County if outside city limits.");
+z("FCH","22046");
+z("ALEX","22301 22302 22304 22305 22311 22314");
+z("ARL","22201 22202 22203 22204 22205 22206 22207 22209 22213");
+z("PWC","20109 20112 20136 20143 20155 20169 20181 22025 22026 22125 22134 22172 22191 22192 22193");
+z("PWC","20111","Manassas Park has its own water system inside city limits.","City of Manassas Park");
+z("MAN","20110");
+z("FAUQ","20115 20119 20137 20139 20140 20144 20184 20187 20188 22712 22720 22728 22734");
+z("WARR","20186","20186 also covers Fauquier County. Use Fauquier County if outside town limits.");
+z("STAF","22405 22406 22554 22556");
+z("FREDMD","21701 21702 21703 21704 21710 21716 21754 21755 21758 21769 21770 21774 21777 21788 21793");
+function lookupZip(zip){ if(!zip) return null; if(ZIPS[zip]) return ZIPS[zip];
+  if(/^20[89]\d\d$/.test(zip)||/^207\d\d$/.test(zip)) return {key:"MD",note:"Montgomery / Prince George's County area: WSSC Water."}; return null;}
+
+/* ---------- Material names for the pick list (codes from ServiceMaterialLinks) ---------- */
+const MAT={
+ "P2C400":["Controller","Hunter Pro-C 4-station controller"],"HPC400":["Controller","Hunter HPC Hydrawise 4-station controller"],"PCM300":["Controller","Hunter PCM-300 3-station module"],
+ "WRCLIK":["Sensor","Hunter Wireless Rain-Clik sensor"],
+ "PGP04":["Heads / Nozzles","Hunter PGP Ultra rotor"],"PGP04CV":["Heads / Nozzles","Hunter PGP Ultra rotor w/ check valve"],
+ "PROS04":["Heads / Nozzles","Hunter Pro-Spray 4\" pop-up"],"PROS06SI":["Heads / Nozzles","Hunter Pro-Spray 6\" side inlet"],"PROS12SI":["Heads / Nozzles","Hunter Pro-Spray 12\" side inlet"],
+ "PROS06PRS40CV":["Heads / Nozzles","Hunter Pro-Spray PRS40 6\" w/ check valve"],"PROS12PRS40CV":["Heads / Nozzles","Hunter Pro-Spray PRS40 12\" w/ check valve"],
+ "437400SP":["Heads / Nozzles","Spray head check valve"],"MP200090":["Heads / Nozzles","Hunter MP Rotator 2000 90-210° nozzle"],
+ "SBE050":["Pipe / Fittings","Hunter SBE 1/2\" swing pipe elbow"],"SBE075":["Pipe / Fittings","Hunter SBE 3/4\" swing pipe elbow"],
+ "1PVC200BE":["Pipe / Fittings","PVC pipe 1\" SDR-21 (CL200) bell end (ft)"],"EHF1295-010-D":["Pipe / Fittings","Irritrol Super Blue flex pipe 1/2\" (ft)"],
+ "188HD500":["Wire","18 AWG 8-conductor irrigation wire (ft)"],"PT-WC3-BKGY-20":["Wire","Waterproof wire connector"],
+ "PGV100G":["Valves","Hunter PGV 1\" valve"],"PRF100RBY":["Valves","Rain Bird 1\" pressure-regulating filter"],
+ "VBSTDB":["Valve Boxes","Rain Bird 12\" standard valve box body"],"VBSTDBKL":["Valve Boxes","Rain Bird standard valve box lid"],
+ "VB10RNDB":["Valve Boxes","Rain Bird 10\" round valve box body"],"VB10RNDBKL":["Valve Boxes","Rain Bird 10\" round valve box lid"],
+ "34-720AU":["Backflow / Plumbing","Wilkins 720A 3/4\" PVB"],"1-720A":["Backflow / Plumbing","Wilkins 720A 1\" PVB"],"34-375":["Backflow / Plumbing","Wilkins 375 3/4\" RPZ"],
+ "75CUMP":["Backflow / Plumbing","Copper pipe 3/4\" Type M (ft)"],"1CUMP":["Backflow / Plumbing","Copper pipe 1\" Type M (ft)"],
+ "HDL0612250CV":["Drip","Hunter HDL 0.6 GPH 12\" dripline (ft)"],"PT-RTSS-6-100":["Drip","6\" dripline staple"],
+ "Marking Flag":["Flags","Marking flag"]
+};
+function matInfo(code){ if(MAT[code]) return MAT[code];
+  if(/^\d{3}-\d{3}$/.test(code)) return ["Pipe / Fittings","PVC fitting "+code];
+  if(/^U\d/.test(code)||/^9\d{6}$/.test(code)||/NL/.test(code)||/^5120/.test(code)) return ["Backflow / Plumbing","Plumbing fitting "+code];
+  if(/^PLD|^SBDC/.test(code)) return ["Drip","Drip fitting "+code];
+  return ["Other","Pricebook part "+code];}
+const GROUP_ORDER=["Heads / Nozzles","Valves","Controller","Pipe / Fittings","Wire","Valve Boxes","Sensor","Backflow / Plumbing","Drip","Other","Flags"];
+
+/* ---------- Symbols ---------- */
+const TOOLS=[
+ {k:"select",label:"Select / move"},
+ {k:"rotor",label:"Rotor",zoned:1},{k:"spray",label:"Spray + MP",zoned:1},{k:"shrub",label:"Shrub 12\"",zoned:1},{k:"valve",label:"Zone valve",zoned:1},
+ {sep:1},
+ {k:"poc",label:"POC"},{k:"backflow",label:"Backflow"},{k:"controller",label:"Controller"},{k:"rain",label:"Rain sensor"},{k:"master",label:"Master valve"},{k:"hosebib",label:"Hose bib"},
+ {sep:1},
+ {k:"mainline",label:"Mainline",line:1},{k:"drip",label:"Drip line",line:1},{k:"conduit",label:"Conduit",line:1},{k:"scale",label:"Set scale"},
+ {sep:1},
+ {k:"lawn",label:"Lawn area",area:1},{k:"building",label:"Building",area:1},{k:"drive",label:"Driveway",area:1},{k:"walk",label:"Walk / patio",area:1},{k:"bed",label:"Bed",area:1}
+];
+const ZC=["#2f8a4c","#1f6fd1","#c2410c","#7c3aed","#0e7490","#be185d","#a16207","#4d7c0f","#1d4ed8","#9f1239","#047857","#6d28d9"];
+const zcol=n=>ZC[(n-1)%ZC.length];
+const LINESTYLE={mainline:{c:"#1d4e89",w:3,d:""},drip:{c:"#8a5a2b",w:2,d:"7 5"},conduit:{c:"#222",w:2.5,d:"2 4"},supply:{c:"#b87333",w:3,d:""}};
+const R=9;
+function sym(t,x,y,col,s=R){
+ const sw=1.8, k="#13232f";
+ switch(t){
+  case"rotor":return `<circle cx="${x}" cy="${y}" r="${s}" fill="#fff" stroke="${col}" stroke-width="${sw+0.6}"/><circle cx="${x}" cy="${y}" r="${s*.32}" fill="${col}"/>`;
+  case"spray":return `<circle cx="${x}" cy="${y}" r="${s}" fill="#fff" stroke="${col}" stroke-width="${sw}"/><path d="M${x} ${y-s*.62}L${x+s*.58} ${y+s*.42}L${x-s*.58} ${y+s*.42}Z" fill="none" stroke="${col}" stroke-width="${sw}"/>`;
+  case"shrub":return `<path d="M${x} ${y-s}L${x+s*.95} ${y+s*.7}L${x-s*.95} ${y+s*.7}Z" fill="${col}" stroke="#fff" stroke-width="1"/>`;
+  case"valve":return `<circle cx="${x}" cy="${y}" r="${s}" fill="#fff" stroke="${k}" stroke-width="${sw}"/><path d="M${x} ${y-s}A${s} ${s} 0 0 1 ${x+s} ${y}L${x} ${y}Z M${x} ${y+s}A${s} ${s} 0 0 1 ${x-s} ${y}L${x} ${y}Z" fill="${col}"/>`;
+  case"master":return `<circle cx="${x}" cy="${y}" r="${s}" fill="${k}"/>`;
+  case"backflow":return `<path d="M${x-s*1.2} ${y-s*.8}L${x} ${y}L${x-s*1.2} ${y+s*.8}Z M${x+s*1.2} ${y-s*.8}L${x} ${y}L${x+s*1.2} ${y+s*.8}Z" fill="#7a2c86" stroke="#fff" stroke-width=".8"/>`;
+  case"controller":return `<rect x="${x-s}" y="${y-s}" width="${2*s}" height="${2*s}" fill="#d9661f" stroke="#fff" stroke-width="1"/>`;
+  case"rain":return `<circle cx="${x}" cy="${y}" r="${s}" fill="#fff" stroke="${k}" stroke-width="${sw}"/><path d="M${x-s*.7} ${y-s*.7}L${x+s*.7} ${y+s*.7}M${x+s*.7} ${y-s*.7}L${x-s*.7} ${y+s*.7}" stroke="${k}" stroke-width="${sw}"/>`;
+  case"poc":return `<path d="M${x} ${y-s*1.1}L${x+s*1.1} ${y}L${x} ${y+s*1.1}L${x-s*1.1} ${y}Z" fill="#7a2c86"/><text x="${x}" y="${y+3}" font-size="${s*.8}" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial">C</text>`;
+  case"hosebib":return `<circle cx="${x}" cy="${y}" r="${s*.8}" fill="#c62828"/><text x="${x}" y="${y+3}" font-size="${s*.7}" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial">H</text>`;
+  case"mainline":case"drip":case"conduit":{const st=LINESTYLE[t];return `<line x1="${x-s}" y1="${y}" x2="${x+s}" y2="${y}" stroke="${st.c}" stroke-width="${st.w}" stroke-dasharray="${st.d}"/>`;}
+  case"lawn":case"building":case"drive":case"walk":case"bed":{const A=AREA[t];return `<rect x="${x-s}" y="${y-s*.75}" width="${2*s}" height="${1.5*s}" rx="1.5" fill="${A.fill}" stroke="${A.stroke}" stroke-width="1.6"/>`;}
+  case"select":return `<path d="M${x-s*.6} ${y-s}L${x+s*.7} ${y+s*.2}L${x+s*.05} ${y+s*.3}L${x+s*.4} ${y+s}L${x-s*.05} ${y+s}L${x-s*.3} ${y+s*.45}L${x-s*.6} ${y+s*.8}Z" fill="currentColor"/>`;
+  case"scale":return `<path d="M${x-s} ${y+s*.4}H${x+s}M${x-s} ${y-s*.3}V${y+s*.6}M${x+s} ${y-s*.3}V${y+s*.6}M${x} ${y}V${y+s*.6}" stroke="currentColor" stroke-width="1.6" fill="none"/>`;
+ }return"";}
+const LABEL={rotor:"Rotor",spray:"Spray head + MP Rotator",shrub:"Shrub spray 12\"",valve:"Zone valve",master:"Master valve",backflow:"Backflow preventer",controller:"Controller",rain:"Rain sensor",poc:"Point of connection",hosebib:"Hose bib",mainline:"Mainline",drip:"Drip line",conduit:"Conduit",supply:"Supply line (copper)",lawn:"Lawn area",building:"Building",drive:"Driveway",walk:"Walk / patio",bed:"Bed"};
+
+/* ---------- State ---------- */
+const LS="htic-designer-job-v1";
+let job, tool="select", draft=null, sel=null, view=null, scalePts=[], history=[];
+function blankJob(){const t=new Date().toISOString().slice(0,10);return{
+ sample:false,market:"htic",customer:"",phone:"",email:"",salesman:"",street:"",city:"",state:"VA",zip:"",juris:"",purveyor:"",purveyorAuto:true,permitNo:"",waterAcct:"",
+ tier:"P",conn:"OUT-PVB34",drive:"00-15",wifi:false,date:t,installDate:"",warrantyStart:"",crew:5,hpd:10,notes:"",
+ site:{meticulous:false,roots:false,rocky:false,sandy:false,drv10:0,drv20:0,walk:0,paver:0,drvcut:0,handdig:0,util:0,copper:0,pex:0,tap:0,hardship:false,promo:0,discount:0},
+ custom:[],areas:[],laterals:[],auto:null,autoInfo:null,zoneTypes:{},activeZone:1,bg:null,bgOp:0.55,pxPerFt:null,items:[],lines:[],seq:1}}
+function sampleJob(){const j=blankJob();Object.assign(j,{sample:true,customer:"Sample Residence",phone:"",email:"",salesman:"",
+ street:"100 Sample Ct",city:"Sterling",state:"VA",zip:"20165",tier:"P",conn:"OUT-PVB34",drive:"00-15",date:"2026-10-28",installDate:"",warrantyStart:"2027-04-01",
+ notes:"Hose bib in the back yard (location TBD). 1\" schedule 40 conduit from the right side of the house to the playset for a future outlet. Homeowner provides a 2.4 GHz Wi-Fi signal to the controller.",
+ bg:SAMPLE.bg,bgOp:0.5,areas:SAMPLE.areas,st:{mode:"lump",soldPrice:7225,soldHours:50,membership:true},juris:"LDN",purveyor:"Loudoun Water",pxPerFt:7.57,items:SAMPLE.items,lines:SAMPLE.lines,seq:200,
+ custom:[{name:"1\" Sch 40 conduit to playset (future outlet)",qty:1,price:350}],
+ zoneTypes:{1:"lawn",2:"lawn",3:"lawn",4:"lawn",5:"lawn",6:"lawn"}});return j;}
+function save(){try{localStorage.setItem(LS,JSON.stringify(job))}catch(e){}}
+function load(){try{const s=localStorage.getItem(LS);if(s)return JSON.parse(s)}catch(e){}return null}
+function pushHist(){history.push(JSON.stringify({items:job.items,lines:job.lines,areas:job.areas,laterals:job.laterals,site:job.site,autoInfo:job.autoInfo}));if(history.length>60)history.shift();}
+const $=id=>document.getElementById(id);
+const fmt$=n=>(n<0?"-$":"$")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600);}
+function mdY(iso){if(!iso)return"";const[y,m,d]=iso.split("-");return`${m}/${d}/${y}`}
+function addYears(iso,n){if(!iso)return"";const[y,m,d]=iso.split("-");return`${+y+n}-${m}-${d}`}
+const lastName=()=>{const n=(job.customer||"Job").replace(/\(.*?\)/g,"").trim().split(/\s+/);return (n[n.length-1]||"Job").replace(/[^A-Za-z0-9-]/g,"")};
+
+/* ---------- Derived data ---------- */
+function polyLen(p){let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L}
+function ft(px){return job.pxPerFt?px/job.pxPerFt:0}
+function lineFt(type){return Math.round(job.lines.filter(l=>l.type===type).reduce((a,l)=>a+ft(polyLen(l.pts)),0))}
+function zones(){const s=new Set();job.items.forEach(i=>{if(i.zone)s.add(i.zone)});s.add(job.activeZone);
+ const list=[...s].sort((a,b)=>a-b).map(n=>{const its=job.items.filter(i=>i.zone===n);
+  return{n,type:job.zoneTypes[n]||"lawn",rotor:its.filter(i=>i.type==="rotor").length,spray:its.filter(i=>i.type==="spray").length,shrub:its.filter(i=>i.type==="shrub").length,valves:its.filter(i=>i.type==="valve").length}});
+ return list;}
+function realZones(){return zones().filter(z=>z.valves||z.rotor||z.spray||z.shrub||z.type==="drip")}
+function count(t){return job.items.filter(i=>i.type===t).length}
+function jurisInfo(){const j=JURIS[job.juris];return j||null}
+
+function compute(){
+ const T=job.tier, L=[], add=(code,qty,extra)=>{if(!qty)return;const s=PB.svc[code];if(!s)return;L.push({code,name:s.n,qty,price:s.p,hours:s.h,...(extra||{})})};
+ add(`PKG-${T}-BASE`,1);
+ if(T==="G"&&job.wifi)add("PKG-OPT-WIFI",1);
+ const zs=realZones();
+ let rot=0,spr=0,shr=0,lawnZ=0,lsV=0,lsH=0,dripV=0;
+ zs.forEach(z=>{ if(z.type==="lawn"){rot+=z.rotor;spr+=z.spray;shr+=z.shrub;lawnZ++}
+   else if(z.type==="landscape"){lsV++;lsH+=z.rotor+z.spray+z.shrub}
+   else if(z.type==="drip"){dripV++} });
+ add(`PKG-${T}-ROTOR`,rot);add(`PKG-${T}-SPRAY`,spr);add(`PKG-${T}-SHRUB`,shr);add(`PKG-${T}-ZONE`,lawnZ);
+ add("PKG-OPT-LS-VALVE",lsV);add("PKG-OPT-LS-HEAD",lsH);add("PKG-OPT-DRIP-VALVE",dripV);
+ const dft=lineFt("drip"); if(dripV)add("PKG-OPT-DRIP-100",Math.max(1,Math.ceil(dft/100)));
+ const nz=zs.length; add("PKG-MODULE-3STA",Math.ceil(Math.max(0,nz-4)/3));
+ add("PKG-MAINLINE-FT",lineFt("mainline"));
+ add("PKG-CONN-"+job.conn,1);
+ const J=jurisInfo(); if(J){add(job.conn.startsWith("OUT")&&J.permitOut?J.permitOut:J.permit,1)}
+ add("PKG-BF-TEST",1);
+ add("PKG-OPT-HOSEBIB",count("hosebib"));
+ const S=job.site, heads=count("rotor")+count("spray")+count("shrub");
+ if(S.meticulous)add("PKG-SITE-METICULOUS",heads); if(S.roots)add("PKG-SITE-ROOTS",heads); if(S.rocky)add("PKG-SITE-ROCKY",heads); if(S.sandy)add("PKG-SITE-SANDY",heads);
+ add("PKG-SITE-BORE-DRV10",+S.drv10);add("PKG-SITE-BORE-DRV20",+S.drv20);add("PKG-SITE-BORE-WALK",+S.walk);add("PKG-SITE-BORE-PAVER",+S.paver);add("PKG-SITE-DRV-CUT",+S.drvcut);
+ add("PKG-SITE-HANDDIG-FT",+S.handdig);add("PKG-SITE-UTILITY",+S.util);add("PKG-PLMB-COPPER-FT",+S.copper);add("PKG-PLMB-PEX-FT",+S.pex);add("PKG-PLMB-ADD-TAP",+S.tap);if(S.hardship)add("PKG-PLMB-HARDSHIP",1);
+ job.custom.forEach(c=>{if(c.name&&+c.qty)L.push({code:"CUSTOM",name:c.name,qty:+c.qty,price:+c.price||0,hours:0,custom:1})});
+ const workHrs=L.reduce((a,l)=>a+l.qty*l.hours,0);
+ const crewDay=Math.max(1,(+job.crew||5)*(+job.hpd||10));
+ let days=Math.max(1,Math.ceil(workHrs/crewDay));
+ const mob="PKG-MOB-"+job.drive; const mobH=PB.svc[mob]?PB.svc[mob].h:0;
+ days=Math.max(1,Math.ceil((workHrs+mobH*days)/crewDay));
+ add(mob,days);
+ if(+S.promo)L.push({code:"PKG-PROMO",name:PB.svc["PKG-PROMO"].n,qty:1,price:-Math.abs(+S.promo),hours:0});
+ L.forEach(l=>l.total=Math.round(l.qty*l.price*100)/100);
+ const sub=L.reduce((a,l)=>a+l.total,0), disc=Math.abs(+S.discount||0), calc=Math.round((sub-disc)*100)/100, sold=+job.st?.soldPrice||0, total=sold>0?sold:calc, adj=sold>0?Math.round((sold-calc)*100)/100:0;
+ const hours=Math.round(L.reduce((a,l)=>a+l.qty*l.hours,0)*10)/10;
+ return{lines:L,sub,disc,calc,adj,total,deposit:Math.round(total*50)/100,hours,days,crewDay,nz,heads,rot:count("rotor"),spr:count("spray"),shr:count("shrub"),
+   mainFt:lineFt("mainline"),dripFt:dft,condFt:lineFt("conduit")};
+}
+function materials(E){
+ const m={};E.lines.forEach(l=>{(PB.links[l.code]||[]).forEach(([c,q])=>{m[c]=(m[c]||0)+q*l.qty})});
+ const out=Object.entries(m).map(([code,q])=>{const[g,n]=matInfo(code);return{code,group:g,name:n,qty:Math.ceil(q-1e-9)}});
+ if(E.condFt){out.push({code:"",group:"Pipe / Fittings",name:"1\" schedule 40 conduit (ft)",qty:E.condFt,note:"Per drawing"});
+   const bends=job.lines.filter(l=>l.type==="conduit").reduce((a,l)=>a+Math.max(0,l.pts.length-2)+2,0);out.push({code:"",group:"Pipe / Fittings",name:"1\" conduit sweeps",qty:bends,note:"Ends + bends"});}
+ const hb=count("hosebib"); if(hb)out.push({code:"",group:"Other",name:"Hose bib",qty:hb,note:"Not an exact pricebook part"});
+ out.sort((a,b)=>GROUP_ORDER.indexOf(a.group)-GROUP_ORDER.indexOf(b.group)||a.name.localeCompare(b.name));
+ return out;}
+function flags(E){
+ const f=[];
+ {const mm=mkMissing();if(mm.length)f.push(`Market settings for ${mk().label} are incomplete: ${mm.join(", ")}. Fill them in at the bottom of step 1.`);}
+ if(!job.customer)f.push("Customer name is missing.");
+ if(!job.street||!job.zip)f.push("Property address is incomplete.");
+ if(!job.juris)f.push("Permit jurisdiction not identified. Choose one in step 1.");
+ else if(ZIPS[job.zip]?.note)f.push("Jurisdiction check: "+ZIPS[job.zip].note);
+ if(!count("poc"))f.push("No point of connection marked on the drawing.");
+ if(!count("backflow"))f.push("No backflow preventer marked on the drawing.");
+ if(!count("controller"))f.push("No controller marked on the drawing.");
+ if(!count("rain"))f.push("No rain sensor marked; every package includes a wireless rain sensor.");
+ if(job.tier==="D"&&!count("master"))f.push("Diamond package includes a master valve; it is not marked on the drawing.");
+ realZones().forEach(z=>{if(!z.valves)f.push(`Zone ${z.n} has heads but no valve marked.`);
+   if(z.valves>1)f.push(`Zone ${z.n} has ${z.valves} valves; expected one.`);
+   if(z.type!=="drip"&&z.valves&&!(z.rotor+z.spray+z.shrub))f.push(`Zone ${z.n} has a valve but no heads.`);
+   if(z.type==="lawn"&&z.rotor&&(z.spray+z.shrub))f.push(`Zone ${z.n} mixes rotors and sprays; confirm.`);});
+ if(!job.pxPerFt)f.push("Drawing scale not set. Mainline, drip and conduit footage will be 0.");
+ else if(!E.mainFt)f.push("No mainline drawn. Mainline footage is 0.");
+ if(job.autoInfo){const C=autoCfg();realZones().forEach(z=>{const g=zoneGpm(z.n);if(g>C.gpm)f.push(`Zone ${z.n} needs about ${g} GPM; available flow is ${C.gpm} GPM.`)});
+  f.push("Auto layout: the salesman should review head placement, nozzle arcs and valve location before the proposal goes out.");}
+ {const r=stRows(E);if(r.missing.length)f.push(`ServiceTitan import: ${r.missing.length} line(s) have no ServiceTitan ID (${r.missing.slice(0,4).join(", ")}${r.missing.length>4?"…":""}). Import the package pricebook into ServiceTitan, then upload its pricebook export in step 3.`);}
+ if(!job.installDate)f.push("Install date not set. Set the real crew date before the equipment import.");
+ if(!job.permitNo)f.push("Backflow permit number not entered yet. Add it once issued; it goes on the equipment import.");
+ if(count("hosebib"))f.push("Hose bib location: confirm with the homeowner.");
+ if(job.tier!=="G"&&!/wi-?fi/i.test(job.notes))f.push("Hydrawise controller: homeowner must provide a 2.4 GHz Wi-Fi signal (add to notes).");
+ return f;}
+
+/* ---------- Canvas ---------- */
+const svg=$("cv");
+function world(){return job.bg?{w:job.bg.w,h:job.bg.h}:{w:1200,h:900}}
+function fit(){const w=world();const r=svg.getBoundingClientRect();const ar=(r.width||800)/(r.height||600);let vw=w.w*1.04,vh=w.h*1.04;if(vw/vh<ar)vw=vh*ar;else vh=vw/ar;view={x:(w.w-vw)/2,y:(w.h-vh)/2,w:vw,h:vh};applyView();}
+function applyView(){svg.setAttribute("viewBox",`${view.x} ${view.y} ${view.w} ${view.h}`)}
+function zoom(f,cx,cy){if(cx==null){cx=view.x+view.w/2;cy=view.y+view.h/2}view={x:cx-(cx-view.x)*f,y:cy-(cy-view.y)*f,w:view.w*f,h:view.h*f};applyView();}
+function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[Math.round(q.x*10)/10,Math.round(q.y*10)/10]}
+function renderCanvas(forExport){
+ const w=world();let h="";
+ h+=`<rect x="0" y="0" width="${w.w}" height="${w.h}" fill="${forExport?"#fff":"var(--canvas)"}"/>`;
+ if(job.bg)h+=`<image href="${job.bg.src}" x="0" y="0" width="${w.w}" height="${w.h}" opacity="${job.bgOp}" preserveAspectRatio="none"/>`;
+ else if(!forExport){h+=`<defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="var(--grid)"/></pattern></defs><rect width="${w.w}" height="${w.h}" fill="url(#gp)"/>`;}
+ (job.areas||[]).forEach(a=>{const A=AREA[a.type],d="M"+a.pts.map(p=>p.join(" ")).join("L")+"Z";
+  h+=`<path d="${d}" fill="${forExport&&a.type==="lawn"?"none":A.fill}" stroke="${A.stroke}" stroke-width="${a.type==="lawn"?2:1.2}" stroke-dasharray="${a.type==="lawn"?"6 4":""}" pointer-events="none"/>`;
+  if(!forExport)h+=`<path d="${d}" fill="none" stroke="transparent" stroke-width="12" data-area="${a.id}" style="cursor:pointer"/>`;
+  if(sel===a.id&&!forExport)a.pts.forEach(p=>h+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#ffb300" pointer-events="none"/>`);});
+ if(autoCfg().showLat)(job.laterals||[]).forEach(l=>{h+=`<path d="M${l.pts.map(p=>p.join(" ")).join("L")}" stroke="${zcol(l.zone)}" stroke-width="1.3" fill="none" opacity=".85" pointer-events="none"/>`});
+ job.lines.forEach(l=>{const st=LINESTYLE[l.type];const d=l.pts.map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join("");
+  if(!forExport)h+=`<path d="${d}" stroke="transparent" stroke-width="14" fill="none" data-line="${l.id}" style="cursor:pointer"/>`;
+  h+=`<path d="${d}" stroke="${st.c}" stroke-width="${st.w}" stroke-dasharray="${st.d}" fill="none" stroke-linejoin="round" pointer-events="none"/>`;
+  if(sel===l.id&&!forExport)l.pts.forEach(p=>h+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#ffb300" pointer-events="none"/>`);
+  if(job.pxPerFt){const m=l.pts[Math.floor((l.pts.length-1)/2)],n=l.pts[Math.floor((l.pts.length-1)/2)+1]||m;h+=`<text x="${(m[0]+n[0])/2+6}" y="${(m[1]+n[1])/2-6}" font-size="11" font-family="Arial" fill="${st.c}" stroke="#fff" stroke-width="3" paint-order="stroke">${Math.round(ft(polyLen(l.pts)))} ft</text>`}});
+ if(draft){const st=LINESTYLE[draft.type]||{c:AREA[draft.type].stroke,w:2,d:"5 3"};h+=`<path d="${draft.pts.map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join("")}${draft.hover?"L"+draft.hover.join(" "):""}" stroke="${st.c}" stroke-width="${st.w}" stroke-dasharray="${st.d||"4 3"}" fill="none" opacity=".8" pointer-events="none"/>`;}
+ if(scalePts.length){scalePts.forEach(p=>h+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#ffb300" stroke="#000"/>`);if(scalePts.length===2)h+=`<line x1="${scalePts[0][0]}" y1="${scalePts[0][1]}" x2="${scalePts[1][0]}" y2="${scalePts[1][1]}" stroke="#ffb300" stroke-width="2.5"/>`;}
+ job.items.forEach(i=>{const col=i.zone?zcol(i.zone):"#13232f";
+  h+=`<g data-id="${i.id}" style="cursor:${tool==="select"?"move":"crosshair"}">`;
+  if(sel===i.id&&!forExport)h+=`<circle cx="${i.x}" cy="${i.y}" r="${R+5}" fill="none" stroke="#ffb300" stroke-width="2.5"/>`;
+  h+=sym(i.type,i.x,i.y,col);
+  if(i.type==="valve")h+=`<text x="${i.x+R+3}" y="${i.y+4}" font-size="11" font-weight="700" font-family="Arial" fill="${col}" stroke="#fff" stroke-width="3" paint-order="stroke">Z${i.zone}</text>`;
+  h+=`<circle cx="${i.x}" cy="${i.y}" r="${R+3}" fill="transparent"/></g>`;});
+ if(forExport)return h;
+ svg.innerHTML=h;
+}
+function renderTools(){$("tools").innerHTML=TOOLS.map(t=>t.sep?`<span class="toolsep"></span>`:
+ `<button class="tool" data-tool="${t.k}" aria-pressed="${tool===t.k}"><svg viewBox="-12 -12 24 24">${sym(t.k,0,0,t.zoned?zcol(job.activeZone):"#13232f",8)}</svg>${t.label}</button>`).join("");
+ svg.classList.toggle("select",tool==="select");
+ const tips={select:"Drag symbols to move them. Click a symbol or line to edit it. Drag empty space to pan; scroll to zoom.",scale:"Click two points a known distance apart, then enter the distance in feet.",
+  mainline:"Click to add points. Double-click or Finish line to end.",drip:"Click to add points. Double-click or Finish line to end.",conduit:"Click to add points. Double-click or Finish line to end."};
+ Object.keys(AREA).forEach(k=>tips[k]=`Click around the ${AREA[k].label.toLowerCase()} outline. Double-click or Finish shape to close it.`);
+ const t=TOOLS.find(t=>t.k===tool);$("cvtip").textContent=tips[tool]||`Click to place: ${t.label}${t.zoned?` · zone ${job.activeZone}`:""}`;
+ $("finishLine").hidden=!draft;$("finishLine").textContent=draft&&AREA[draft.type]?"Finish shape":"Finish line";}
+function renderInspector(){
+ const zs=zones();
+ $("zchips").innerHTML=zs.map(z=>`<button class="zchip" data-zone="${z.n}" style="background:${zcol(z.n)}" aria-pressed="${z.n===job.activeZone}">Z${z.n}</button>`).join("")+`<button class="btn" id="addZone" style="padding:4px 9px">+ Zone</button>`;
+ $("zoneTable").innerHTML=`<tr><th>Zone</th><th>Type</th><th class="n">Rot</th><th class="n">Spr</th><th class="n">Shr</th><th class="n">GPM</th><th class="n">Valve</th></tr>`+
+  zs.map(z=>`<tr><td><b style="color:${zcol(z.n)}">Z${z.n}</b></td><td><select data-ztype="${z.n}"><option value="lawn"${z.type==="lawn"?" selected":""}>Lawn</option><option value="landscape"${z.type==="landscape"?" selected":""}>Landscape add-on</option><option value="drip"${z.type==="drip"?" selected":""}>Drip add-on</option></select></td><td class="n">${z.rotor}</td><td class="n">${z.spray}</td><td class="n">${z.shrub}</td><td class="n">${zoneGpm(z.n)||"–"}</td><td class="n">${z.valves?"✓":"<span style='color:var(--bad)'>none</span>"}</td></tr>`).join("");
+ $("scaleLbl").textContent=job.pxPerFt?`${job.pxPerFt.toFixed(2)} px per ft`:"not set";
+ $("lenLbl").innerHTML=`Mainline <b>&nbsp;${lineFt("mainline")} ft</b>&nbsp;· Drip <b>&nbsp;${lineFt("drip")} ft</b>&nbsp;· Conduit <b>&nbsp;${lineFt("conduit")} ft</b>`;
+ $("bgOp").value=job.bgOp;
+ const sb=$("selBox");
+ const it=job.items.find(i=>i.id===sel), ln=job.lines.find(l=>l.id===sel);
+ if(it){sb.hidden=false;const zoned=["rotor","spray","shrub","valve"].includes(it.type);
+  sb.innerHTML=`<h3>Selected</h3><div class="stack"><b>${LABEL[it.type]}</b>${zoned?`<label class="f">Zone<select id="selZone">${Array.from({length:Math.max(12,...zs.map(z=>z.n))},(_,k)=>`<option${k+1===it.zone?" selected":""}>${k+1}</option>`).join("")}</select></label>`:""}<button class="btn" id="selDel">Delete</button></div>`;}
+ else if(job.areas.find(a=>a.id===sel)){const a=job.areas.find(a=>a.id===sel);sb.hidden=false;sb.innerHTML=`<h3>Selected</h3><div class="stack"><b>${AREA[a.type].label}</b><button class="btn" id="selDel">Delete</button></div>`;}
+ else if(ln){sb.hidden=false;sb.innerHTML=`<h3>Selected</h3><div class="stack"><b>${LABEL[ln.type]} · ${Math.round(ft(polyLen(ln.pts)))} ft</b><button class="btn" id="selDel">Delete</button></div>`;}
+ else sb.hidden=true;}
+function changed(){save();renderCanvas();renderInspector();renderAuto();renderChip();}
+function zoneGpm(n){const v=job.items.filter(i=>i.zone===n&&i.gpm).reduce((a,i)=>a+i.gpm,0);return v?Math.round(v*10)/10:0}
+let drag=null;
+svg.addEventListener("pointerdown",e=>{
+ if(e.button!==0)return; const p=pt(e); const g=e.target.closest("[data-id]"), lnEl=e.target.closest("[data-line]")||e.target.closest("[data-area]");
+ if(tool==="select"){
+  if(g){sel=g.dataset.id;const it=job.items.find(i=>i.id===sel);pushHist();drag={id:sel,dx:it.x-p[0],dy:it.y-p[1],moved:false};svg.setPointerCapture(e.pointerId);changed();return;}
+  if(lnEl){sel=lnEl.dataset.line||lnEl.dataset.area;changed();return;}
+  sel=null;drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y};svg.setPointerCapture(e.pointerId);changed();return;}
+ if(tool==="scale"){if(scalePts.length>=2)scalePts=[];scalePts.push(p);if(scalePts.length===2){$("scaleAsk").hidden=false;$("scaleFt").focus()}renderCanvas();return;}
+ const T=TOOLS.find(t=>t.k===tool);
+ if(T.line||T.area){if(!draft)draft={type:tool,pts:[]};draft.pts.push(p);renderCanvas();renderTools();return;}
+ pushHist();const it={id:"i"+(job.seq++),type:tool,x:p[0],y:p[1]};if(T.zoned)it.zone=job.activeZone;job.items.push(it);sel=it.id;changed();
+});
+svg.addEventListener("pointermove",e=>{
+ if(drag&&drag.pan){const r=svg.getBoundingClientRect();view.x=drag.vx-(e.clientX-drag.sx)*view.w/r.width;view.y=drag.vy-(e.clientY-drag.sy)*view.h/r.height;applyView();return;}
+ if(drag){const p=pt(e);const it=job.items.find(i=>i.id===drag.id);it.x=Math.round(p[0]+drag.dx);it.y=Math.round(p[1]+drag.dy);drag.moved=true;renderCanvas();return;}
+ if(draft){draft.hover=pt(e);renderCanvas();}
+});
+svg.addEventListener("pointerup",()=>{if(drag&&!drag.pan&&!drag.moved)history.pop();if(drag&&!drag.pan)changed();drag=null;});
+svg.addEventListener("dblclick",e=>{if(draft){e.preventDefault();finishLine();}});
+svg.addEventListener("wheel",e=>{e.preventDefault();const p=pt(e);zoom(e.deltaY>0?1.12:1/1.12,p[0],p[1]);},{passive:false});
+function finishLine(){if(!draft)return;const pts=draft.pts.filter((p,i,a)=>!i||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>2);
+ if(AREA[draft.type]){if(pts.length>=3){pushHist();const a={id:"a"+(job.seq++),type:draft.type,pts};job.areas.push(a);sel=a.id;}}
+ else if(pts.length>=2){pushHist();const l={id:"l"+(job.seq++),type:draft.type,pts};job.lines.push(l);sel=l.id;}draft=null;renderTools();changed();}
+$("finishLine").onclick=finishLine;
+$("undo").onclick=()=>{const h=history.pop();if(!h){toast("Nothing to undo");return}const s=JSON.parse(h);Object.assign(job,s);sel=null;changed();};
+$("zIn").onclick=()=>zoom(1/1.25);$("zOut").onclick=()=>zoom(1.25);$("zFit").onclick=fit;
+$("tools").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(!b)return;if(draft)finishLine();tool=b.dataset.tool;if(tool!=="scale"){scalePts=[];$("scaleAsk").hidden=true;}renderTools();renderCanvas();});
+document.addEventListener("keydown",e=>{if($("tab-design").hidden)return;if(e.target.matches("input,textarea,select"))return;
+ if(e.key==="Enter"||e.key==="Escape"){if(draft){e.key==="Escape"?(draft=null,renderTools(),renderCanvas()):finishLine()}}
+ if((e.key==="Delete"||e.key==="Backspace")&&sel){delSel();}
+ if((e.ctrlKey||e.metaKey)&&e.key==="z"){$("undo").click();}});
+function delSel(){pushHist();job.areas=job.areas.filter(a=>a.id!==sel);job.items=job.items.filter(i=>i.id!==sel);job.lines=job.lines.filter(l=>l.id!==sel);sel=null;changed();}
+document.querySelector(".insp").addEventListener("click",e=>{
+ const zc=e.target.closest("[data-zone]");if(zc){job.activeZone=+zc.dataset.zone;renderTools();changed();return}
+ if(e.target.id==="addZone"){job.activeZone=Math.max(0,...zones().map(z=>z.n))+1;renderTools();changed();return}
+ if(e.target.id==="selDel")delSel();
+ if(e.target.id==="scaleOk"){const f=+$("scaleFt").value;if(scalePts.length===2&&f>0){job.pxPerFt=Math.hypot(scalePts[1][0]-scalePts[0][0],scalePts[1][1]-scalePts[0][1])/f;scalePts=[];$("scaleAsk").hidden=true;$("scaleFt").value="";tool="select";renderTools();changed();toast("Scale set");}else toast("Click two points on the drawing, then enter the feet between them.");}
+ if(e.target.id==="autoGo")autoLayout("full");
+ if(e.target.id==="autoRe")autoLayout("reroute");
+ if(e.target.id==="bgClear"){job.bg=null;changed();fit();}
+});
+document.querySelector(".insp").addEventListener("change",e=>{
+ if(e.target.dataset.ztype){job.zoneTypes[e.target.dataset.ztype]=e.target.value;changed();}
+ if(e.target.id&&e.target.id.startsWith("a_")){const k=e.target.id.slice(2),C=autoCfg();C[k]=e.target.type==="checkbox"?e.target.checked:+e.target.value;save();renderCanvas();return;}
+ if(e.target.id==="selZone"){const it=job.items.find(i=>i.id===sel);pushHist();it.zone=+e.target.value;changed();}
+});
+$("bgOp").oninput=e=>{job.bgOp=+e.target.value;changed()};
+$("bgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
+ const max=1600,s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+ job.bg={src:c.toDataURL("image/jpeg",0.8),w:c.width,h:c.height};job.pxPerFt=null;changed();fit();toast("Background added. Set the scale next.");};img.src=r.result};r.readAsDataURL(f);e.target.value="";};
+
+/* ---------- Step 1 bindings ---------- */
+const FIELDS=["customer","phone","email","salesman","street","city","state","zip","juris","purveyor","permitNo","waterAcct","tier","conn","drive","date","installDate","warrantyStart","crew","hpd","notes"];
+function renderJob(){
+ FIELDS.forEach(f=>{const el=$("j_"+f);if(el&&el.value!==String(job[f]??""))el.value=job[f]??""});
+ $("j_market").innerHTML=Object.entries(MARKETS).map(([k,v])=>`<option value="${k}"${k===mk().key?" selected":""}>${esc(mk().key===k?mk().name:(Object.assign({},v,mkOver()[k]||{}).name||v.label))}</option>`).join("");
+ {const m=mk();$("mkChip").textContent=m.name;$("mkName").textContent=m.name;$("driveLbl").textContent=`Drive time from ${m.shop||"the"} shop`;
+  const o=Object.assign({},MARKETS[m.key],mkOver()[m.key]||{});
+  if(!$("mkFields").contains(document.activeElement))$("mkFields").innerHTML=MK_FIELDS.map(([f,l])=>`<label class="f">${l}<input id="mk_${f}" value="${esc(o[f]||"")}"${f!=="short"&&!String(o[f]||"").trim()?' style="border-color:var(--warn)"':""}></label>`).join("");}
+ $("j_wifi").checked=!!job.wifi;$("wifiWrap").hidden=job.tier!=="G";
+ $("j_juris").innerHTML=`<option value="">Not identified</option>`+Object.entries(JURIS).map(([k,v])=>`<option value="${k}"${k===job.juris?" selected":""}>${v.name}</option>`).join("");
+ const q=encodeURIComponent([job.street,job.city,job.state,job.zip].filter(Boolean).join(", "));
+ $("mapsLink").href=q?`https://www.google.com/maps/search/?api=1&query=${q}`:"https://www.google.com/maps";
+ const Z=lookupZip(job.zip),J=jurisInfo(),pb=J&&PB.svc[job.conn.startsWith("OUT")&&J.permitOut?J.permitOut:J.permit];
+ $("jurisBox").innerHTML=J?`<div class="row" style="justify-content:space-between"><b>${esc(J.name)}</b>${Z&&Z.key===job.juris?`<span class="pill ok">Matched from ZIP ${esc(job.zip)}</span>`:`<span class="pill">Set manually</span>`}</div>
+  <div>Backflow authority: <b style="font-size:14px">${esc(job.purveyor||J.purveyor)}</b></div>
+  <div class="muted">Permit line: <span class="mono">${pb?esc(pb.n)+" · "+fmt$(pb.p):"none"}</span></div>${Z&&Z.note&&Z.key===job.juris?`<div class="pill warn" style="border-radius:6px;padding:6px 8px">${esc(Z.note)}</div>`:""}`
+  :`<div class="muted">Enter the ZIP code to identify the permit jurisdiction and the water purveyor that receives the backflow test.</div>`;
+ const S=job.site;Object.keys(S).forEach(k=>{const el=$("s_"+k);if(!el)return;if(el.type==="checkbox")el.checked=!!S[k];else if(el.value!==String(S[k]||""))el.value=S[k]||""});
+ $("sampleNote").hidden=!job.sample;
+}
+document.addEventListener("input",e=>{const id=e.target.id||"";
+ if(id.startsWith("mk_")){const O=mkOver(),k=mk().key;O[k]=Object.assign({},O[k]||{},{[id.slice(3)]:e.target.value});try{localStorage.setItem(MK_LS,JSON.stringify(O))}catch(err){}e.target.style.borderColor=e.target.value.trim()||id==="mk_short"?"":"var(--warn)";$("mkChip").textContent=mk().name;$("mkName").textContent=mk().name;$("driveLbl").textContent=`Drive time from ${mk().shop||"the"} shop`;renderChip();return;}
+ if(id.startsWith("j_")){const f=id.slice(2);if(f==="wifi")job.wifi=e.target.checked;else job[f]=e.target.type==="number"?+e.target.value:e.target.value;
+  if(f==="market"&&!job.street){job.state=mk().state||job.state;}
+  if(f==="zip"&&/^\d{5}$/.test(job.zip)){const Z=lookupZip(job.zip);if(Z){job.juris=Z.key;job.purveyor=Z.purv||JURIS[Z.key].purveyor;job.purveyorAuto=true;}}
+  if(f==="juris"){job.purveyor=job.juris?JURIS[job.juris].purveyor:"";}
+  if(f==="installDate"&&!job.warrantyStart){}
+  save();renderJob();renderChip();}
+ if(id.startsWith("s_")){const k=id.slice(2);job.site[k]=e.target.type==="checkbox"?e.target.checked:(+e.target.value||0);save();renderEst();renderChip();}
+ if(e.target.dataset.cust!=null){const c=job.custom[+e.target.dataset.cust];c[e.target.dataset.f]=e.target.dataset.f==="name"?e.target.value:+e.target.value;save();renderEst(true);renderChip();}
+});
+document.addEventListener("change",e=>{if(e.target.matches("select[id^='j_'],input[type=checkbox][id^='j_'],input[type=date]"))e.target.dispatchEvent(new Event("input",{bubbles:true}));});
+
+/* ---------- Step 3 ---------- */
+function renderEst(skipCustom){
+ const E=compute();
+ $("estTable").innerHTML=`<tr><th>Item</th><th>Code</th><th class="n">Qty</th><th class="n">Unit</th><th class="n">Total</th><th class="n">Hrs</th></tr>`+
+  E.lines.map(l=>`<tr><td>${esc(l.name)}</td><td class="mono">${esc(l.code)}</td><td class="n">${l.qty}</td><td class="n">${fmt$(l.price)}</td><td class="n">${fmt$(l.total)}</td><td class="n">${(l.qty*l.hours).toFixed(1)}</td></tr>`).join("");
+ $("totals").innerHTML=`<span>Package subtotal</span><span>${fmt$(E.sub)}</span>${E.disc?`<span>Sales discount</span><span>-${fmt$(E.disc).slice(1)}</span>`:""}${E.adj?`<span>Adjustment to sold price</span><span>${fmt$(E.adj)}</span>`:""}<span class="big">Total</span><span class="big">${fmt$(E.total)}</span><span class="muted">Deposit (50%, on acceptance)</span><span class="muted">${fmt$(E.deposit)}</span><span class="muted">Balance (50%, on completion)</span><span class="muted">${fmt$(E.total-E.deposit)}</span>`;
+ renderSt();
+ $("estMeta").textContent=`${E.nz} zones · ${E.heads} heads · ${E.hours} man-hrs · ${E.days} day${E.days>1?"s":""} at ${job.crew}-person crew`;
+ if(!skipCustom)$("customBox").innerHTML=job.custom.map((c,i)=>`<div class="grid" style="grid-template-columns:1fr 70px 90px auto;gap:6px;align-items:end"><label class="f">Custom item<input id="c_n${i}" data-cust="${i}" data-f="name" value="${esc(c.name)}"></label><label class="f">Qty<input id="c_q${i}" type="number" data-cust="${i}" data-f="qty" value="${c.qty}"></label><label class="f">Price<input id="c_p${i}" type="number" data-cust="${i}" data-f="price" value="${c.price}"></label><button class="btn" data-delcust="${i}" aria-label="Remove custom line">✕</button></div>`).join("");
+}
+$("mkReset").onclick=()=>{const O=mkOver();delete O[mk().key];try{localStorage.setItem(MK_LS,JSON.stringify(O))}catch(e){}$("mkFields").innerHTML="";renderJob();toast("Market settings reset");};
+$("addCustom").onclick=()=>{job.custom.push({name:"",qty:1,price:0});save();renderEst();};
+$("customBox").addEventListener("click",e=>{const d=e.target.dataset.delcust;if(d!=null){job.custom.splice(+d,1);save();renderEst();renderChip();}});
+function renderChip(){const E=compute();$("chipName").textContent=job.customer||"Untitled job";$("chipTotal").textContent=fmt$(E.total);}
+
+/* ---------- Outputs ---------- */
+const OUTS=[
+ {k:"schematic",fmt:"PDF",name:"Irrigation schematic",desc:"Drawing with title block, legend, zones and footage.",ext:"pdf"},
+ {k:"stimport",fmt:"XLSX · ServiceTitan",name:"ServiceTitan estimate import",desc:"Estimate Items sheet in ServiceTitan's template layout. On the estimate: Actions, Import from Template.",ext:"xlsx"},
+ {k:"estimate",fmt:"XLSX",name:"Estimate workbook (internal)",desc:"Package lines with live formulas, materials and zones tabs.",ext:"xlsx"},
+ {k:"pick",fmt:"PDF",name:"Parts pick list",desc:"Warehouse pull list grouped by category, with flags.",ext:"pdf"},
+ {k:"req",fmt:"PDF",name:"Requisition pick list",desc:"ServiceTitan requisition with part numbers and quantities.",ext:"pdf"},
+ {k:"summary",fmt:"TXT",name:"Project summary",desc:"Scope, warranty, pricing, man-hours and flags.",ext:"txt",text:1},
+ {k:"equip",fmt:"CSV",name:"Installed equipment import",desc:"ServiceTitan Installed Equipment CSV.",ext:"csv",text:1},
+ {k:"job",fmt:"JSON",name:"Job file",desc:"Re-open this design later with Open job.",ext:"json",text:1}
+];
+function fname(k){const o=OUTS.find(o=>o.k===k);const base={schematic:"Schematic",estimate:"Estimate",stimport:"ST_Estimate_Import",pick:"Parts_Pick_List",req:"Requisition_Pick_List",summary:"Project_Summary",equip:"InstalledEquipmentImport",backflow:"Backflow_Test_Report",job:"Job"}[k];return`${lastName()}_${base}.${o.ext}`}
+function renderOut(){
+ const E=compute(),F=flags(E);
+ $("flagList").innerHTML=F.length?F.map(f=>`<li>${esc(f)}</li>`).join(""):`<li class="ok">No flags. The package is ready to send.</li>`;
+ $("outs").innerHTML=OUTS.map(o=>`<div class="sec out"><span class="fmt">${o.fmt}</span><h4>${o.name}</h4><p>${o.desc}</p><div class="row">${o.text?`<button class="btn" data-prev="${o.k}">Preview</button>`:""}<button class="btn primary" data-dl="${o.k}">Download</button></div></div>`).join("");
+ if(!$("prev").textContent)showPrev("summary");}
+function showPrev(k){const o=OUTS.find(o=>o.k===k);$("prevTitle").textContent="Preview · "+fname(k);$("prev").textContent=k==="job"?JSON.stringify({...job,bg:job.bg?"(image)":null},null,1).slice(0,4000):build[k]();}
+$("outs").addEventListener("click",async e=>{const p=e.target.dataset.prev,d=e.target.dataset.dl;if(p)showPrev(p);if(d)await download(d);});
+
+const build={
+ summary(){const E=compute(),J=jurisInfo(),F=flags(E);const addr=`${job.street}, ${job.city}, ${job.state} ${job.zip}`;
+  const tierName={G:"Gold",P:"Platinum",D:"Diamond"}[job.tier];
+  const ctrl={G:job.wifi?"Hunter Hydrawise Wi-Fi controller (upgrade)":"Hunter Pro-C controller",P:"Hunter Hydrawise Wi-Fi controller",D:"Hunter Hydrawise Wi-Fi controller with Hunter PGV master valve"}[job.tier];
+  const conn={"OUT-PVB34":"outdoors at the water service with a 3/4\" PVB","OUT-RPZ34":"outdoors at the water service with a 3/4\" RPZ","IN-PVB34":"inside the home with a 3/4\" PVB","IN-PVB1":"inside the home with a 1\" PVB","IN-RPZ34":"inside the home with a 3/4\" RPZ"}[job.conn];
+  const heads=[E.rot&&`${E.rot} Hunter PGP Ultra rotors`,E.spr&&`${E.spr} ${sprayName()} spray heads with Hunter MP Rotator nozzles`,E.shr&&`${E.shr} Hunter Pro-Spray 12" shrub heads`].filter(Boolean).join(", ");
+  const ws=job.warrantyStart||job.installDate;
+  return `**Project: ${job.customer} - New ${E.nz}-Zone Irrigation System (${tierName} Package)**
+${addr}
+Phone: ${job.phone} | Email: ${job.email}${job.salesman?`\nSalesman: ${job.salesman}`:""}
+
+${mk().short} will install a new underground automatic irrigation system: ${E.nz} zones made up of ${heads}, ${E.nz} Hunter PGV zone valves, a ${ctrl} and a Hunter Wireless Rain-Clik sensor. Mainline: approximately ${E.mainFt} ft of 1" SDR-21 with control wire.${count("hosebib")?` Includes ${count("hosebib")} hose bib(s).`:""}${E.condFt?` Includes approximately ${E.condFt} ft of 1" schedule 40 conduit.`:""} The connection to the domestic water is made ${conn}, installed per code${J?` (${J.name} permit)`:""}. Backflow test reports go to ${job.purveyor||"the water purveyor"}.${job.notes?`\n\nNotes: ${job.notes}`:""}
+
+WARRANTY
+- ${PB.svc[`PKG-${job.tier}-BASE`]?"Core components (heads, valves, controller): 2 years. Labor: 1 year. Non-key components (backflow, piping, wire, fittings): 2 years against manufacturer defects.":""}${ws?` The warranty begins ${mdY(ws)}.`:""}
+
+PRICING BREAKDOWN
+- Base price: ${fmt$(E.sub)}${E.disc?`\n- Sales discount: -${fmt$(E.disc).slice(1)}`:""}${E.adj?`\n- Sold price: ${fmt$(E.total)}`:""}
+- Total: ${fmt$(E.total)}
+- Deposit due (50%, upon acceptance): ${fmt$(E.deposit)}
+- Balance due (50%, upon completion): ${fmt$(E.total-E.deposit)}
+
+MAN-HOURS
+- Crew: ${job.crew}-person crew x ${E.days} day(s) x ${job.hpd} hrs/day = ${job.crew*E.days*job.hpd} crew-hours available; ${E.hours} sold man-hours
+
+FLAGS BEFORE SCHEDULING
+${F.length?F.map(f=>"- "+f).join("\n"):"- None"}
+`;},
+ equip(){const E=compute();const inst=mdY(job.installDate)||mdY(new Date().toISOString().slice(0,10));const ws=job.warrantyStart||job.installDate;const sws=mdY(ws),swe=mdY(addYears(ws,2));
+  const pre=((job.street.match(/^\d+/)||["1000"])[0]+"0000").slice(0,4);let n=0;const id=()=>pre+String(++n).padStart(3,"0");
+  const rows=[];const T=job.tier,E2=compute();
+  const ctrlId=id();const ctrlModel=(T==="G"&&!job.wifi?"P2C400":"HPC400")+(E2.nz>4?" + PCM300":"");
+  const r=(name,type,cap,mfr,model,memo,imp,parent)=>rows.push([name,inst,"Installed",type,cap,mfr,model,"","",mfr,"","",sws,swe,memo,"","",imp,parent||""]);
+  r("Controller","Controller","","Hunter",ctrlModel,`New Hunter ${T==="G"&&!job.wifi?"Pro-C":"HPC Hydrawise"} controller${E2.nz>4?` with ${Math.ceil((E2.nz-4)/3)} 3-station module(s)`:""} (${E2.nz} zones).`,ctrlId);
+  const pocId=id();r("Point of Connection","POC","","","",`New ${job.conn.startsWith("OUT")?"outdoor":"indoor"} connection${jurisInfo()?` (${jurisInfo().name} permit)`:""}.`,pocId);
+  const bf={"OUT-PVB34":["Wilkins","720AU PVB",0.75],"IN-PVB34":["Wilkins","720AU PVB",0.75],"IN-PVB1":["Wilkins","720A PVB",1],"OUT-RPZ34":["Wilkins","375 RPZ",0.75],"IN-RPZ34":["Wilkins","375 RPZ",0.75]}[job.conn];
+  r("Backflow","Backflow Preventer",bf[2],bf[0],bf[1],`New ${bf[2]===1?'1':'3/4'} in. ${bf[1]}. Purveyor: ${job.purveyor||"TBD"}.${job.permitNo?" Permit "+job.permitNo+".":" Permit number to add."}`,id(),pocId);
+  r("Rain Sensor","Rain Sensor",1,"Hunter","WRCLIK","New Hunter Wireless Rain-Clik sensor.",id(),ctrlId);
+  if(T==="D")r("Master Valve","Master Valve",1,"Hunter","PGV100G","Hunter PGV master valve.",id(),ctrlId);
+  const rm=T==="D"?"PGP04CV":"PGP04", sm={G:"PROS04",P:"PROS06SI",D:"PROS06PRS40CV"}[T], shm=T==="D"?"PROS12PRS40CV":"PROS12SI";
+  if(E2.rot)r(`Rotors - Hunter PGP Ultra (${E2.rot})`,"Heads",4,"Hunter",rm,`${E2.rot} new PGP Ultra rotors.`,id(),ctrlId);
+  if(E2.spr)r(`Spray Heads - ${sprayName()} (${E2.spr})`,"Heads",{G:4,P:6,D:6}[T],"Hunter",sm,`${E2.spr} new spray heads with Hunter MP Rotator nozzles.`,id(),ctrlId);
+  if(E2.shr)r(`Shrub Heads - Hunter Pro-Spray 12" (${E2.shr})`,"Heads",12,"Hunter",shm,`${E2.shr} new 12" spray heads with MP Rotator nozzles.`,id(),ctrlId);
+  realZones().forEach(z=>r(`Zone ${z.n} Valve`,"Zone Valve",1,"Hunter","PGV100G",`New 1 in. Hunter PGV valve for zone ${z.n} (${z.type}).`,id(),ctrlId));
+  const q=v=>{v=String(v??"");return/[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
+  return [EQUIP_HDR,...rows].map(r=>r.map(q).join(",")).join("\n")+"\n";}
+};
+function sprayName(){return{G:"Hunter Pro-Spray 4\"",P:"Hunter Pro-Spray 6\" side inlet",D:"Hunter Pro-Spray PRS40 6\""}[job.tier]}
+function jsPDFc(o){const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error("PDF library did not load. Check the connection and reload.");return new J(o)}
+function pdfHeader(d,title,sub){d.setFont("helvetica","bold");d.setFontSize(16);d.text(title,306,46,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(10);d.text(sub,306,64,{align:"center"});}
+async function svgPng(scale=2){const w=world();const s=`<svg xmlns="http://www.w3.org/2000/svg" width="${w.w}" height="${w.h}" viewBox="0 0 ${w.w} ${w.h}">${renderCanvas(true)}</svg>`;
+ const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:"image/svg+xml"}));await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});
+ const c=document.createElement("canvas");c.width=w.w*scale;c.height=w.h*scale;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return{data:c.toDataURL("image/jpeg",0.88),w:w.w,h:w.h};}
+const pdfs={
+ async schematic(){const d=jsPDFc({unit:"pt",format:"letter"});const W=612,H=792;
+  d.setDrawColor(20);d.setLineWidth(1);
+  d.setFont("helvetica","bold");d.setFontSize(17);d.setTextColor(29,78,137);{const w=mk().name.toUpperCase().split(/\s+/);let best=[w.join(" "),""],bd=1e9;for(let i=1;i<w.length;i++){const A=w.slice(0,i).join(" "),B=w.slice(i).join(" "),dd=Math.max(A.length,B.length);if(dd<bd){bd=dd;best=[A,B]}}
+   let fs=17;d.setFontSize(fs);while(fs>9&&Math.max(d.getTextWidth(best[0]),d.getTextWidth(best[1]))>200){fs-=.5;d.setFontSize(fs)}d.text(best[0],40,52);if(best[1])d.text(best[1],40,52+fs*1.15);}d.setTextColor(0);
+  d.setFont("helvetica","normal");d.setFontSize(8);d.text(mk().web||"",40,88);d.text(mk().addr||"",40,100);d.text(mk().phone?"p: "+mk().phone:"",40,110);
+  const bx=250;d.rect(bx,30,322,60);d.line(bx,50,572,50);d.line(bx,70,572,70);d.line(bx+92,30,bx+92,70);
+  d.setFontSize(8);d.text("Date:",bx+4,43);d.text("Scale:",bx+4,63);d.text("Customer:",bx+96,43);d.text("Location:",bx+96,63);
+  d.setFontSize(10);d.text(mdY(job.date)||"",bx+30,43);d.text(job.pxPerFt?"as drawn":"not set",bx+33,63);d.text((job.customer||"").slice(0,36),bx+140,43);d.text(`${job.street}, ${job.city} ${job.state} ${job.zip}`.slice(0,40),bx+136,63);
+  const zs=realZones();d.setFontSize(8);d.text(`${zs.length} zones · ${compute().heads} heads · mainline ${lineFt("mainline")} ft · ${({G:"Gold",P:"Platinum",D:"Diamond"})[job.tier]} package`,bx+4,83);
+  // legend
+  const leg=["rotor","spray","shrub","valve","master","rain","backflow","poc","controller","hosebib","mainline","drip","conduit"].filter(t=>count(t)||job.lines.some(l=>l.type===t)||["rotor","spray","valve","backflow","controller"].includes(t));
+  const ls=`<svg xmlns="http://www.w3.org/2000/svg" width="${leg.length*44}" height="40" viewBox="0 0 ${leg.length*44} 40">${leg.map((t,i)=>sym(t,22+i*44,14,"#2f8a4c",8)).join("")}</svg>`;
+  const limg=new Image();const lurl=URL.createObjectURL(new Blob([ls],{type:"image/svg+xml"}));await new Promise(r=>{limg.onload=r;limg.src=lurl});
+  const lc=document.createElement("canvas");lc.width=leg.length*44*3;lc.height=40*3;const lx=lc.getContext("2d");lx.fillStyle="#fff";lx.fillRect(0,0,lc.width,lc.height);lx.drawImage(limg,0,0,lc.width,lc.height);
+  const cw=(W-80)/leg.length;d.rect(40,100+12,W-80,40);
+  leg.forEach((t,i)=>{d.addImage(lc.toDataURL("image/png"),"PNG",40+i*cw+cw/2-11,115,22,22*40/44,undefined,"FAST",0);});
+  // simpler: draw whole legend strip once instead
+  d.setFillColor(255,255,255);d.rect(40.5,112.5,W-81,39,"F");d.addImage(lc.toDataURL("image/png"),"PNG",40+((W-80)-leg.length*cw)/2,114,leg.length*cw,leg.length*cw*40/(leg.length*44)>26?26:leg.length*cw*40/(leg.length*44));
+  d.setFontSize(6.5);leg.forEach((t,i)=>d.text(LABEL[t].replace(" + MP Rotator","/MP").replace(" preventer","").replace("Point of connection","POC"),40+i*cw+cw/2,148,{align:"center"}));
+  d.setLineWidth(3);d.line(30,160,582,160);d.setLineWidth(1);
+  const png=await svgPng(2);const aw=W-60,ah=H-175-40;const s=Math.min(aw/png.w,ah/png.h);const iw=png.w*s,ih=png.h*s;d.addImage(png.data,"JPEG",(W-iw)/2,170,iw,ih);
+  // zone key
+  d.setFontSize(8);let y=H-28;d.text(zs.map(z=>`Z${z.n}: ${z.rotor?z.rotor+" rot ":""}${z.spray?z.spray+" spr ":""}${z.shrub?z.shrub+" shr ":""}(${z.type})`).join("   "),40,y,{maxWidth:W-80});
+  if(job.pxPerFt){const bar=20*job.pxPerFt*s;d.setLineWidth(2);d.line(W-40-bar,H-46,W-40,H-46);d.setFontSize(7);d.text("0",W-40-bar,H-50,{align:"center"});d.text("20 ft",W-40,H-50,{align:"center"});}
+  return d.output("arraybuffer");},
+ async pick(){const E=compute(),M=materials(E),F=flags(E);const d=jsPDFc({unit:"pt",format:"letter"});
+  pdfHeader(d,"Parts Pick List",`Job: ${lastName()} ${job.street}, ${job.city} - New ${E.nz}-Zone System (${({G:"Gold",P:"Platinum",D:"Diamond"})[job.tier]})`);
+  let y=82;if(F.length){d.setFontSize(9);d.setTextColor(161,92,0);const t=d.splitTextToSize("Flags: "+F.slice(0,4).join(" "),532);d.text(t,40,y);y+=t.length*11+6;d.setTextColor(0);}
+  GROUP_ORDER.forEach(g=>{const rows=M.filter(m=>m.group===g);if(!rows.length)return;
+   d.setFont("helvetica","bold");d.setFontSize(12);if(y>700){d.addPage();y=50}d.text(g,40,y+14);
+   d.autoTable({startY:y+20,head:[["Qty","Item","Notes"]],body:rows.map(r=>[r.qty.toLocaleString(),r.name+(r.code?`  (${r.code})`:""),r.note||""]),theme:"grid",styles:{fontSize:9,cellPadding:4},headStyles:{fillColor:[29,78,137]},columnStyles:{0:{cellWidth:50},2:{cellWidth:150}},margin:{left:40,right:40}});
+   y=d.lastAutoTable.finalY+8;});
+  return d.output("arraybuffer");},
+ async req(){const E=compute(),M=materials(E).filter(m=>m.code);const d=jsPDFc({unit:"pt",format:"letter"});
+  d.setFont("helvetica","bold");d.setFontSize(13);d.text(mk().name.toUpperCase(),40,50);d.setFont("helvetica","normal");d.setFontSize(9);d.text("Inventory Location",440,40);d.setFontSize(11);d.text(mk().inv||"",440,54);
+  d.setFontSize(8);d.setTextColor(90);d.text("Business Unit",40,84);d.text("Customer",200,84);d.text("Primary Technician",440,84);d.setTextColor(0);d.setFontSize(10);
+  d.text(mk().bu||"",40,100);d.text(job.customer||"",200,100);d.text(`${job.street}, ${job.city}, ${job.state} ${job.zip}`,200,114);
+  d.autoTable({startY:134,head:[["Item Name","Item Description","ST Part Number","Qty"]],body:M.map(m=>[m.name.replace(/ \(ft\)$/,""),m.name,m.code,m.qty]),theme:"striped",styles:{fontSize:9,cellPadding:5},headStyles:{fillColor:[29,78,137]},columnStyles:{3:{halign:"right",cellWidth:50}},margin:{left:40,right:40}});
+  return d.output("arraybuffer");}
+};
+/* ---------- ServiceTitan estimate import ---------- */
+const ST_FIXED={"HTIVA":{id:117981608,d:"Thank you for choosing Hydro-Tech"},"SP-RESINSTALL":{id:261279,d:"Irrigation Installation for Residential Houses"},
+ "Permitting":{id:79984038,d:"Permitting",l:"Permitting"},"Install - Core Membership":{id:107227822,d:"Core Membership Purchased with New Irrigation Installation<br>Includes<br>- Activation<br>- Fall Winterization<div>Discounted Per Sales Rep</div>"},
+ "SP-BTC":{id:260071,d:"Backflow Test per Contract - No Charge",h:0.15},"Pre Walk Thru":{id:84734340,d:"Pre Walk Thru",h:1},"Post Walk Thru":{id:84721949,d:"Post Walk Thru",h:1}};
+const ST_LABELS=[[250,"Base Irrigation"],[251,"Sleeving"],[252,"Backflow Preventer"],[253,"Water Service"],[255,"Misc"],[257,"Permitting"],[467,"Retainage"],[119986,"Change Order"],[119988,"Deduct"],[79984750,"Subcontractor"],[79984751,"Material"],[79984752,"Labor"],[-1,"Taxes"],[-2,"Shipping"],[-3,"Accounting system adjustment"],[-4,"Restocking Fee"]];
+const SKU_LS="htic-st-sku-map";
+function skuMap(){try{return JSON.parse(localStorage.getItem(SKU_LS)||"{}")}catch(e){return{}}}
+function stCfg(){job.st=Object.assign({mode:"lump",soldPrice:0,membership:true},job.st||{});return job.st}
+function stRows(E){const C=stCfg(),M=skuMap(),rows=[],missing=[];const crewHrs=+C.soldHours||(+job.crew||5)*E.days*(+job.hpd||10);
+ const thanks=hrs=>{const m=mk();rows.push({sku:/^\d+$/.test(String(m.thanksId))?+m.thanksId:"",code:m.thanksCode,desc:m.thanksDesc,qty:1,price:0,cost:0,label:"",hrs});if(!m.thanksId)missing.push("thank-you line ID ("+m.label+")")};
+ const fx=(code,qty,price,hrs,label)=>{const f=ST_FIXED[code];rows.push({sku:f.id,code,desc:f.d,qty,price,cost:0,label:label??f.l??"",hrs:hrs??f.h??0})};
+ if(C.mode==="lump"){
+  thanks(crewHrs);fx("SP-RESINSTALL",1,Math.round(E.total*100)/100,0);fx("Permitting",1,0,0);
+  if(C.membership)fx("Install - Core Membership",1,0,0);fx("SP-BTC",1,0);fx("Pre Walk Thru",1,0);fx("Post Walk Thru",1,0);
+ }else{
+  thanks(0);
+  E.lines.forEach(l=>{if(l.code==="CUSTOM"){missing.push("custom: "+l.name);rows.push({sku:"",code:"",desc:l.name,qty:l.qty,price:l.price,cost:0,label:"Misc",hrs:0});return}
+   const id=M[l.code];if(!id)missing.push(l.code);const s=PB.svc[l.code]||{};rows.push({sku:id||"",code:l.code,desc:(s.d||l.name).replace(/\n/g,"<br>"),qty:l.qty,price:Math.round(l.price*100)/100,cost:0,label:s.l||"",hrs:Math.round(l.qty*l.hours*100)/100})});
+  if(E.adj)rows.push({sku:M["PKG-PROMO"]||"",code:"PKG-PROMO",desc:"Adjustment to sold price",qty:1,price:E.adj,cost:0,label:"Deduct",hrs:0});
+  if(E.disc)rows.push({sku:M["PKG-PROMO"]||"",code:"PKG-PROMO",desc:"Sales discount",qty:1,price:-E.disc,cost:0,label:"Deduct",hrs:0});
+  if(C.membership)fx("Install - Core Membership",1,0,0);fx("Pre Walk Thru",1,0);fx("Post Walk Thru",1,0);
+ }
+ return{rows,missing:[...new Set(missing)]}}
+function buildStImport(){
+ if(!window.XLSX)throw new Error("Spreadsheet library did not load. Check the connection and reload.");
+ const E=compute(),{rows}=stRows(E);const wb=XLSX.utils.book_new();
+ const aoa=[["Id","Sku.Id","Code","Description","Quantity","Price","Cost","Chargeable Material","Labels","Active","Sold Hours"],
+  ...rows.map(r=>[null,r.sku===""?null:r.sku,r.code,r.desc,r.qty,r.price,r.cost,null,r.label,"1",r.hrs])];
+ const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:12},{wch:12},{wch:26},{wch:60},{wch:9},{wch:11},{wch:8},{wch:18},{wch:16},{wch:7},{wch:10}];
+ XLSX.utils.book_append_sheet(wb,ws,"Estimate Items");
+ const lab=XLSX.utils.aoa_to_sheet([["Id","Name"],...ST_LABELS]);XLSX.utils.book_append_sheet(wb,lab,"Project Labels");
+ return XLSX.write(wb,{type:"array",bookType:"xlsx"});}
+function renderSt(){const C=stCfg(),E=compute(),r=stRows(E),M=skuMap(),n=Object.keys(M).length;
+ $("stBox").innerHTML=`<label class="f">Import format<select id="st_mode"><option value="lump"${C.mode==="lump"?" selected":""}>Current: one install line (SP-RESINSTALL)</option><option value="pkg"${C.mode==="pkg"?" selected":""}>Packages: one line per pricebook item</option></select></label>
+ <div class="grid g2"><label class="f">Sold price ($)<input type="number" min="0" step="0.01" id="st_soldPrice" value="${C.soldPrice||""}" placeholder="${E.calc.toFixed(2)}"></label>
+ <label class="f">Sold hours (thank-you line)<input type="number" min="0" id="st_soldHours" value="${C.soldHours||""}" placeholder="${(+job.crew||5)*E.days*(+job.hpd||10)}"></label>
+ <label class="chk" style="align-self:end"><input type="checkbox" id="st_membership" ${C.membership?"checked":""}> Core membership included</label></div>
+ <div class="muted" style="font-size:12px">${C.mode==="lump"?`Matches today's estimates: ${esc(mk().thanksCode||"thank-you line")} with ${+C.soldHours||(+job.crew||5)*E.days*(+job.hpd||10)} sold hours, SP-RESINSTALL at ${fmt$(E.total)}, Permitting, membership, backflow test per contract and the walk-thrus.`
+  :`${r.rows.length} lines. ${r.missing.length?`<b style="color:var(--bad)">${r.missing.length} without a ServiceTitan ID</b>: the import will reject them until the package items exist in your pricebook.`:"Every line has a ServiceTitan ID."}`}</div>
+ ${C.mode==="pkg"?`<div class="row"><label class="btn" for="skuFile" style="cursor:pointer">Upload pricebook export…</label><span class="muted" style="font-size:12px">${n?`${n} ServiceTitan IDs loaded`:"No IDs loaded yet"}</span></div>`:""}
+ <input type="file" id="skuFile" accept=".xlsx,.xls,.csv" hidden>`;}
+document.addEventListener("change",e=>{const id=e.target.id||"";
+ if(id.startsWith("st_")){const C=stCfg(),k=id.slice(3);C[k]=e.target.type==="checkbox"?e.target.checked:(k==="mode"?e.target.value:+e.target.value||0);save();renderEst(true);renderChip();}
+ if(id==="skuFile"){const f=e.target.files[0];if(!f)return;f.arrayBuffer().then(b=>{try{const wb=XLSX.read(b);const M=skuMap();let n=0;
+  wb.SheetNames.forEach(sn=>{XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:""}).forEach(r=>{const code=r.Code??r.code,idv=r.Id??r.ID??r.id;if(code&&idv&&/^\d+$/.test(String(idv))){M[String(code).trim()]=+idv;n++}})});
+  localStorage.setItem(SKU_LS,JSON.stringify(M));toast(n?`Loaded ${n} ServiceTitan IDs`:"No Id and Code columns found in that file");renderEst(true);}catch(err){toast("Could not read that file. Upload the pricebook Excel export from ServiceTitan.")}});e.target.value="";}});
+function buildXlsx(){
+ if(!window.XLSX)throw new Error("Spreadsheet library did not load. Check the connection and reload.");
+ const E=compute(),M=materials(E);const wb=XLSX.utils.book_new();
+ const a=[["HYDRO-TECH IRRIGATION · ESTIMATE"],["Customer",job.customer],["Address",`${job.street}, ${job.city}, ${job.state} ${job.zip}`],["Package",({G:"Gold",P:"Platinum",D:"Diamond"})[job.tier]],["Jurisdiction",jurisInfo()?.name||"",""],["Water purveyor",job.purveyor],["Proposal date",job.date],[],
+  ["Code","Item","Qty","Unit price","Total","Hours / unit","Hours"]];
+ const start=a.length+1;
+ E.lines.forEach((l,i)=>{const r=start+i;a.push([l.code,l.name,l.qty,l.price,{f:`C${r}*D${r}`},l.hours,{f:`C${r}*F${r}`}])});
+ const end=start+E.lines.length-1;
+ a.push([],["","Package subtotal","","",{f:`SUM(E${start}:E${end})`},"",{f:`SUM(G${start}:G${end})`}]);const st=a.length;
+ a.push(["","Sales discount","","",-E.disc]);a.push(["","TOTAL","","",{f:`E${st}+E${st+1}`}]);a.push(["","Deposit (50%)","","",{f:`ROUND(E${st+2}*0.5,2)`}]);a.push(["","Balance (50%)","","",{f:`E${st+2}-E${st+3}`}]);
+ a.push([],["","Crew size","",+job.crew],["","Hours per day","",+job.hpd],["","Days on site","",{f:`ROUNDUP(G${st}/(D${st+7}*D${st+8}),0)`}]);
+ const ws=XLSX.utils.aoa_to_sheet(a);ws["!cols"]=[{wch:20},{wch:60},{wch:8},{wch:12},{wch:12},{wch:12},{wch:10}];
+ for(let r=start;r<=st+4;r++)["D","E"].forEach(c=>{const x=ws[c+r];if(x)x.z='"$"#,##0.00'});
+ XLSX.utils.book_append_sheet(wb,ws,"ESTIMATE");
+ const m=XLSX.utils.aoa_to_sheet([["Group","ST Part Number","Item","Qty","Notes"],...M.map(x=>[x.group,x.code,x.name,x.qty,x.note||""])]);m["!cols"]=[{wch:20},{wch:18},{wch:50},{wch:8},{wch:30}];XLSX.utils.book_append_sheet(wb,m,"MATERIALS");
+ const zs=XLSX.utils.aoa_to_sheet([["Zone","Type","Rotors","Sprays","Shrub heads","Valves"],...realZones().map(z=>[z.n,z.type,z.rotor,z.spray,z.shrub,z.valves])]);XLSX.utils.book_append_sheet(wb,zs,"ZONES");
+ return XLSX.write(wb,{type:"array",bookType:"xlsx"});}
+async function makeFile(k){
+ if(k==="estimate")return buildXlsx();
+ if(k==="stimport")return buildStImport();
+ if(pdfs[k])return await pdfs[k]();
+ if(k==="job")return JSON.stringify(job);
+ return build[k]();}
+let DL=null;
+function browserSave(filename,data){const blob=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+const STANDALONE=!window.claude;
+async function download(k){
+ try{const data=await makeFile(k);
+  if(!DL){if(STANDALONE){browserSave(fname(k),data);toast("Saved "+fname(k));return}toast("Downloads aren't available in this view. Open the page in claude.ai.");return}
+  await DL.save({filename:fname(k),data});toast("Saved "+fname(k));}
+ catch(e){if(e&&e.code==="declined")return;toast(e.message||"Could not create the file");console.error(e)}}
+$("dlZip").onclick=async()=>{try{if(!window.JSZip)throw new Error("Zip library did not load.");const zip=new JSZip();
+ for(const o of OUTS){zip.file(fname(o.k),await makeFile(o.k))}
+ const blob=await zip.generateAsync({type:"blob"});if(!DL){if(STANDALONE){browserSave(`${lastName()}_Install_Package.zip`,blob);toast("Saved package");return}toast("Downloads aren't available in this view.");return}
+ await DL.save({filename:`${lastName()}_Install_Package.zip`,data:blob});toast("Saved package");}catch(e){if(e&&e.code==="declined")return;toast(e.message||"Could not build the package");console.error(e)}};
+
+/* ---------- Auto layout engine ---------- */
+const AREA={lawn:{label:"Lawn area",fill:"rgba(47,138,76,.16)",stroke:"#2f8a4c"},building:{label:"Building",fill:"rgba(60,70,80,.35)",stroke:"#3c4650"},
+ drive:{label:"Driveway",fill:"rgba(120,120,120,.28)",stroke:"#6b6b6b"},walk:{label:"Walk / patio",fill:"rgba(160,150,130,.30)",stroke:"#8d8370"},bed:{label:"Bed (no heads)",fill:"rgba(138,90,43,.22)",stroke:"#8a5a2b"}};
+const AUTO_DEF={gpm:12,rotS:30,sprS:16,narrow:15,remote:60,showLat:true};
+function autoCfg(){job.auto=Object.assign({},AUTO_DEF,job.auto||{});return job.auto}
+function pip(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+const PRI=["building","drive","walk","bed"];
+function cls(p){const A=job.areas||[];for(const k of PRI)if(A.some(a=>a.type===k&&pip(p,a.pts)))return k;return A.some(a=>a.type==="lawn"&&pip(p,a.pts))?"lawn":"out"}
+const inReg=p=>cls(p)==="lawn";
+function allEdges(){const E=[];(job.areas||[]).forEach(a=>a.pts.forEach((p,i)=>E.push([p,a.pts[(i+1)%a.pts.length]])));return E}
+function arcOf(p,F){let n=0;for(let k=0;k<36;k++){const t=k*Math.PI/18;if(inReg([p[0]+Math.cos(t)*2*F,p[1]+Math.sin(t)*2*F]))n++}
+ const a=n*10;return [90,180,270,360].reduce((b,x)=>Math.abs(x-a)<Math.abs(b-a)?x:b,90)}
+const gpmOf=(t,arc)=>t==="rotor"?arc/90:0.0041*arc;
+/* grid for routing */
+function mkGrid(F){const w=world(),cs=2*F,nx=Math.ceil(w.w/cs),ny=Math.ceil(w.h/cs),c=new Array(nx*ny);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)c[y*nx+x]=cls([(x+.5)*cs,(y+.5)*cs]);return{nx,ny,cs,c}}
+const COST={lawn:1,bed:1.4,walk:7,drive:12,out:25,building:Infinity};
+function cellOf(G,p){return[Math.max(0,Math.min(G.nx-1,Math.floor(p[0]/G.cs))),Math.max(0,Math.min(G.ny-1,Math.floor(p[1]/G.cs)))]}
+function astar(G,starts,goal,opts={}){
+ const D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],N=G.nx*G.ny,best=new Float64Array(N*8).fill(Infinity),prev=new Int32Array(N*8).fill(-1);
+ const [gx,gy]=cellOf(G,goal),heap=[];const push=(f,s)=>{heap.push([f,s]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}};
+ const pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<heap.length&&heap[a][0]<heap[m][0])m=a;if(b<heap.length&&heap[b][0]<heap[m][0])m=b;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return t};
+ const cost=k=>{const c=G.c[k];if(opts.free&&opts.free.has(k))return 1;return c==="out"&&opts.outOk?2:COST[c]};
+ starts.forEach(p=>{const[x,y]=cellOf(G,p),k=y*G.nx+x;for(let d=0;d<8;d++){best[k*8+d]=0;push(Math.hypot(gx-x,gy-y),k*8+d)}});
+ let end=-1;
+ while(heap.length){const[f,s]=pop(),k=s>>3,d=s&7,x=k%G.nx,y=(k/G.nx)|0;if(f-Math.hypot(gx-x,gy-y)>best[s]+1e-9)continue;
+  if(x===gx&&y===gy){end=s;break}
+  for(let nd=0;nd<8;nd++){const X=x+D[nd][0],Y=y+D[nd][1];if(X<0||Y<0||X>=G.nx||Y>=G.ny)continue;const nk=Y*G.nx+X,c=cost(nk);if(c===Infinity&&!(X===gx&&Y===gy))continue;
+   const g=best[s]+(nd>3?1.414:1)*(c===Infinity?1:c)+(nd!==d?.35:0),ns=nk*8+nd;if(g<best[ns]){best[ns]=g;prev[ns]=s;push(g+Math.hypot(gx-X,gy-Y),ns)}}}
+ if(end<0)return null;const cells=[];for(let s=end;s>=0;s=prev[s])cells.push(s>>3);cells.reverse();
+ const pts=[];let lastDir=null;cells.forEach((k,i)=>{const x=k%G.nx,y=(k/G.nx)|0;const P=[Math.round((x+.5)*G.cs),Math.round((y+.5)*G.cs)];
+  if(i>0&&i<cells.length-1){const n=cells[i+1],dir=(n%G.nx-x)+","+(((n/G.nx)|0)-y);if(dir===lastDir){pts[pts.length-1]=P;return}lastDir=dir}pts.push(P)});
+ return{cells,pts}}
+function crossings(G,cells){const out=[];let cur=null,len=0;cells.forEach(k=>{const c=G.c[k];if(c==="drive"||c==="walk"){if(cur!==c){if(cur)out.push({t:cur,ft:len*2});cur=c;len=0}len++}else if(cur){out.push({t:cur,ft:len*2});cur=null;len=0}});if(cur)out.push({t:cur,ft:len*2});return out}
+function segCrosses(a,b,F,G){const n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/F));let bld=false,hard=[];let prev=null;
+ for(let i=1;i<n;i++){const p=[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n],c=cls(p);if(c==="building")bld=true;if((c==="drive"||c==="walk")&&prev!==c)hard.push(c);prev=c}return{bld,hard}}
+
+function autoReady(){const r=[["POC marked",count("poc")>0],["Backflow marked",count("backflow")>0],["Controller marked",count("controller")>0],["Rain sensor marked",count("rain")>0],
+ ["Scale set",!!job.pxPerFt],["Lawn area outlined",(job.areas||[]).some(a=>a.type==="lawn")],["Building outlined",(job.areas||[]).some(a=>a.type==="building")]];return r}
+
+function placeHeads(F,C){
+ const rotS=C.rotS*F,sprS=C.sprS*F,cand=[];
+ (job.areas||[]).forEach(a=>{const P=a.pts;for(let e=0;e<P.length;e++){const A=P[e],B=P[(e+1)%P.length],L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<F)continue;
+  const n=[-(B[1]-A[1])/L,(B[0]-A[0])/L],steps=Math.floor(L/F),S=[];
+  for(let i=0;i<=steps;i++){const t=i/steps,p=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];let s=null;
+   for(const sg of[1,-1]){const q=[p[0]+n[0]*sg*.75*F,p[1]+n[1]*sg*.75*F],q2=[p[0]-n[0]*sg*.75*F,p[1]-n[1]*sg*.75*F];if(inReg(q)&&!inReg(q2)){s=sg;break}}
+   if(s==null){S.push(null);continue}
+   let w=0;while(w<100&&inReg([p[0]+n[0]*s*(w+1)*F,p[1]+n[1]*s*(w+1)*F]))w++;
+   S.push({p,n:[n[0]*s,n[1]*s],w})}
+  // runs
+  let i=0;while(i<S.length){if(!S[i]){i++;continue}let j=i;while(j+1<S.length&&S[j+1])j++;
+   const run=S.slice(i,j+1);const typ=run.map((r,k)=>{const win=run.slice(Math.max(0,k-3),k+4).map(x=>x.w).sort((a,b)=>a-b);return win[win.length>>1]<C.narrow?"spray":"rotor"});
+   // merge tiny subruns
+   let segs=[];typ.forEach((t,k)=>{if(segs.length&&segs[segs.length-1].t===t)segs[segs.length-1].b=k;else segs.push({t,a:k,b:k})});
+   segs=segs.reduce((o,s)=>{if(o.length&&s.b-s.a<4){o[o.length-1].b=s.b}else o.push(s);return o},[]);
+   segs.forEach(sg=>{const sp=sg.t==="rotor"?rotS:sprS,len=(sg.b-sg.a)*F,k=Math.max(1,Math.ceil(len/sp*1.02));
+    const idx=len<.35*sp?[Math.round((sg.a+sg.b)/2)]:Array.from({length:k+1},(_,m)=>Math.round(sg.a+(sg.b-sg.a)*m/k));
+    idx.forEach(ix=>{const r=run[ix];cand.push({type:sg.t,x:r.p[0]+r.n[0]*.6*F,y:r.p[1]+r.n[1]*.6*F,edge:1})})});
+   i=j+1}}});
+ // corners first: keep candidates sorted so vertices (edge ends) win
+ const heads=[];const near=(x,y,t,d)=>heads.some(h=>(t==null||h.type===t)&&Math.hypot(h.x-x,h.y-y)<d);
+ cand.forEach(c=>{const d=c.type==="rotor"?.5*rotS:.55*sprS;if(near(c.x,c.y,c.type,d)||near(c.x,c.y,null,.45*sprS))return;heads.push(c)});
+ // interior fill, triangular grid
+ const w=world(),E=allEdges(),depth=p=>Math.min(...E.map(e=>segD(p,e[0],e[1])));
+ [["rotor",rotS],["spray",sprS]].forEach(([t,sp])=>{for(let y=sp/2,r=0;y<w.h;y+=sp*.866,r++)for(let x=(r%2?sp/2:0);x<w.w;x+=sp){const p=[x,y];if(!inReg(p))continue;
+   const dp=depth(p);if(dp<.45*sp)continue;if(t==="spray"&&dp>=C.narrow*F/2)continue;
+   const nearest=Math.min(Infinity,...heads.map(h=>Math.hypot(h.x-x,h.y-y)));if(nearest<.8*sp)continue;heads.push({type:t,x,y,edge:0})}});
+ heads.forEach(h=>{h.arc=arcOf([h.x,h.y],F);h.gpm=Math.round(gpmOf(h.type,h.arc)*100)/100;h.x=Math.round(h.x);h.y=Math.round(h.y)});
+ return heads}
+
+function zoneHeads(heads,F,C,origin){
+ const zonesOut=[];
+ const split=(H,k)=>{if(k<=1)return[H];const mx=H.reduce((a,h)=>a+h.x,0)/H.length,my=H.reduce((a,h)=>a+h.y,0)/H.length;
+  let sxx=0,syy=0,sxy=0;H.forEach(h=>{const dx=h.x-mx,dy=h.y-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy});
+  const th=.5*Math.atan2(2*sxy,sxx-syy),ax=[Math.cos(th),Math.sin(th)];const S=[...H].sort((p,q)=>(p.x*ax[0]+p.y*ax[1])-(q.x*ax[0]+q.y*ax[1]));
+  const k1=Math.floor(k/2),tot=S.reduce((a,h)=>a+h.gpm,0),cut=tot*k1/k;let c=0,i=0;while(i<S.length-1&&c+S[i].gpm/2<cut){c+=S[i].gpm;i++}
+  i=Math.max(1,Math.min(S.length-1,i));return[...split(S.slice(0,i),k1),...split(S.slice(i),k-k1)]};
+ ["rotor","spray","shrub"].forEach(t=>{const H=heads.filter(h=>h.type===t);if(!H.length)return;
+  const tot=H.reduce((a,h)=>a+h.gpm,0);let k=Math.max(1,Math.ceil(tot/C.gpm)),parts;
+  for(let tries=0;tries<12;tries++){parts=split(H,Math.min(k,H.length));if(parts.every(p=>p.reduce((a,h)=>a+h.gpm,0)<=C.gpm+1e-9)||k>=H.length)break;k++}
+  parts.filter(p=>p.length).forEach(p=>zonesOut.push({type:t,heads:p,gpm:p.reduce((a,h)=>a+h.gpm,0)}))});
+ // number zones by distance from the backflow, nearest first
+ zonesOut.forEach(z=>{z.cx=z.heads.reduce((a,h)=>a+h.x,0)/z.heads.length;z.cy=z.heads.reduce((a,h)=>a+h.y,0)/z.heads.length});
+ zonesOut.sort((p,q)=>Math.hypot(p.cx-origin[0],p.cy-origin[1])-Math.hypot(q.cx-origin[0],q.cy-origin[1]));
+ zonesOut.forEach((z,i)=>{z.n=i+1;z.heads.forEach(h=>h.zone=z.n)});return zonesOut}
+
+function findManifold(G,F,bf){let best=null,bd=Infinity;const E=(job.areas||[]).filter(a=>a.type==="building").flatMap(a=>a.pts.map((p,i)=>[p,a.pts[(i+1)%a.pts.length]]));
+ for(let r=0;r<80;r+=1)for(let k=0;k<24;k++){const t=k*Math.PI/12,p=[bf[0]+Math.cos(t)*r*F,bf[1]+Math.sin(t)*r*F],c=cls(p);if(c!=="lawn"&&c!=="bed")continue;
+  if(E.some(e=>segD(p,e[0],e[1])<3*F))continue;const dd=Math.hypot(p[0]-bf[0],p[1]-bf[1]);if(dd<bd){bd=dd;best=p}if(best&&r*F>bd+4*F)break}
+ return best||[bf[0]+5*F,bf[1]]}
+
+function routePipes(F,C,zs,G){
+ const bf=job.items.find(i=>i.type==="backflow"),poc=job.items.find(i=>i.type==="poc"),ctl=job.items.find(i=>i.type==="controller");
+ const res={main:[],supply:null,lat:[],cross:[],latFt:0,wireFt:0,remote:0};
+ const man=findManifold(G,F,[bf.x,bf.y]);
+ // decide valve sites
+ const sites=[{p:man,zones:[]}];
+ zs.forEach(z=>{const cx=z.heads.reduce((a,h)=>a+h.x,0)/z.heads.length,cy=z.heads.reduce((a,h)=>a+h.y,0)/z.heads.length;
+  if(Math.hypot(cx-man[0],cy-man[1])>C.remote*F){const h=z.heads.reduce((m,h)=>Math.hypot(h.x-man[0],h.y-man[1])<Math.hypot(m.x-man[0],m.y-man[1])?h:m,z.heads[0]);
+   let s=sites.find(s=>s!==sites[0]&&Math.hypot(s.p[0]-h.x,s.p[1]-h.y)<30*F);if(!s){s={p:[h.x,h.y+3*F],zones:[]};if(!inReg(s.p)&&cls(s.p)!=="bed")s.p=[h.x+3*F,h.y];sites.push(s);res.remote++}s.zones.push(z)}
+  else sites[0].zones.push(z)});
+ const valves=[];sites.forEach(s=>{const n=s.zones.length;s.zones.forEach((z,i)=>{const v={type:"valve",zone:z.n,x:Math.round(s.p[0]+(i-(n-1)/2)*2.2*F),y:Math.round(s.p[1])};valves.push(v);z.valve=v})});
+ // mainline tree
+ const used=[];const p1=astar(G,[[bf.x,bf.y]],man);if(p1){res.main.push(p1.pts);used.push(...p1.cells);res.cross.push(...crossings(G,p1.cells))}
+ sites.slice(1).forEach(s=>{const starts=used.map(k=>[(k%G.nx+.5)*G.cs,(((k/G.nx)|0)+.5)*G.cs]);const p=astar(G,starts.length?starts:[[bf.x,bf.y]],s.p);if(p){res.main.push(p.pts);used.push(...p.cells);res.cross.push(...crossings(G,p.cells))}});
+ if(poc){const p=astar(G,[[poc.x,poc.y]],[bf.x,bf.y],{outOk:1});if(p)res.supply=p.pts}
+ if(ctl){const p=astar(G,[[ctl.x,ctl.y]],man,{outOk:1});if(p)res.wireFt=Math.round(p.cells.length*2)}
+ // laterals: MST per zone, valve -> nearest head via A*
+ zs.forEach(z=>{const nodes=[z.valve,...z.heads],inT=[0],rest=new Set(nodes.map((_,i)=>i).slice(1));
+  const cost=(a,b)=>{const s=Math.hypot(a.x-b.x,a.y-b.y),c=segCrosses([a.x,a.y],[b.x,b.y],F);return s*(c.bld?50:1)*(1+c.hard.length*2)};
+  while(rest.size){let bi=-1,bj=-1,bc=Infinity;inT.forEach(i=>rest.forEach(j=>{const c=cost(nodes[i],nodes[j]);if(c<bc){bc=c;bi=i;bj=j}}));
+   const a=nodes[bi],b=nodes[bj],c=segCrosses([a.x,a.y],[b.x,b.y],F);let pts=[[a.x,a.y],[b.x,b.y]];
+   if(c.bld){const p=astar(G,[[a.x,a.y]],[b.x,b.y]);if(p){pts=[[a.x,a.y],...p.pts.slice(1,-1),[b.x,b.y]];res.cross.push(...crossings(G,p.cells))}}
+   else c.hard.forEach(t=>res.cross.push({t,ft:8}));
+   res.lat.push({zone:z.n,pts});res.latFt+=polyLen(pts)/F;inT.push(bj);rest.delete(bj)}});
+ res.valves=valves;res.man=man;return res}
+
+function autoLayout(mode){
+ const C=autoCfg(),F=job.pxPerFt,miss=autoReady().filter(r=>!r[1]);if(miss.length){toast("Before auto layout: "+miss.map(m=>m[0].toLowerCase()).join(", "));return}
+ pushHist();const t0=performance.now();
+ const G=mkGrid(F);let heads;
+ if(mode==="reroute"){heads=job.items.filter(i=>["rotor","spray","shrub"].includes(i.type)).map(h=>({...h,arc:h.arc||arcOf([h.x,h.y],F)}));heads.forEach(h=>h.gpm=h.gpm||gpmOf(h.type,h.arc))}
+ else heads=placeHeads(F,C);
+ if(!heads.length){toast("No lawn found inside the outline. Check the lawn and building shapes.");return}
+ const bf=job.items.find(i=>i.type==="backflow");let zs;
+ if(mode==="reroute"){const m={};heads.forEach(h=>{(m[h.zone]=m[h.zone]||{type:h.type,heads:[],gpm:0,n:h.zone}).heads.push(h);m[h.zone].gpm+=h.gpm});zs=Object.values(m).sort((a,b)=>a.n-b.n)}
+ else zs=zoneHeads(heads,F,C,[bf.x,bf.y]);
+ const R=routePipes(F,C,zs,G);
+ const keep=job.items.filter(i=>!["rotor","spray","shrub","valve"].includes(i.type));
+ job.items=[...keep,...heads.map(h=>({id:"i"+(job.seq++),type:h.type,x:Math.round(h.x),y:Math.round(h.y),zone:h.zone,arc:h.arc,gpm:h.gpm,auto:1})),
+  ...R.valves.map(v=>({id:"i"+(job.seq++),...v,auto:1}))];
+ job.lines=job.lines.filter(l=>l.type!=="mainline"&&l.type!=="supply");
+ R.main.forEach(p=>job.lines.push({id:"l"+(job.seq++),type:"mainline",pts:p,auto:1}));
+ if(R.supply)job.lines.push({id:"l"+(job.seq++),type:"supply",pts:R.supply,auto:1});
+ job.laterals=R.lat;job.zoneTypes={};zs.forEach(z=>job.zoneTypes[z.n]="lawn");
+ // site conditions from routing
+ const S=job.site,walk=R.cross.filter(c=>c.t==="walk").length,drv=R.cross.filter(c=>c.t==="drive");
+ S.walk=walk;S.drv10=drv.filter(c=>c.ft<=10).length;S.drv20=drv.filter(c=>c.ft>10).length;
+ const supFt=R.supply?Math.round(polyLen(R.supply)/F):0;S.copper=Math.max(0,supFt-20);
+ job.autoInfo={zones:zs.map(z=>({n:z.n,type:z.type,gpm:Math.round(z.gpm*10)/10,heads:z.heads.length})),latFt:Math.round(R.latFt),wireFt:R.wireFt,supFt,remote:R.remote,
+  walk,drv10:S.drv10,drv20:S.drv20,ms:Math.round(performance.now()-t0),when:new Date().toISOString(),mode};
+ sel=null;job.activeZone=1;changed();renderTools();
+ const rot=heads.filter(h=>h.type==="rotor").length,spr=heads.filter(h=>h.type==="spray").length;
+ toast(mode==="reroute"?`Pipes re-routed for ${zs.length} zones`:`Layout generated: ${rot} rotors, ${spr} sprays, ${zs.length} zones`);}
+function renderAuto(){
+ const C=autoCfg(),r=autoReady(),ok=r.every(x=>x[1]),I=job.autoInfo;
+ $("autoBox").innerHTML=`<h3>Auto layout</h3>
+ <ul class="checks">${r.map(([l,v])=>`<li class="${v?"ok":"no"}">${v?"✓":"○"} ${l}</li>`).join("")}</ul>
+ <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
+  <label class="f">Available flow (GPM)<input type="number" id="a_gpm" min="4" step="0.5" value="${C.gpm}"></label>
+  <label class="f">Narrow strip (ft)<input type="number" id="a_narrow" min="6" value="${C.narrow}"></label>
+  <label class="f">Rotor spacing (ft)<input type="number" id="a_rotS" min="15" value="${C.rotS}"></label>
+  <label class="f">Spray spacing (ft)<input type="number" id="a_sprS" min="8" value="${C.sprS}"></label>
+ </div>
+ <label class="chk"><input type="checkbox" id="a_showLat" ${C.showLat?"checked":""}> Show laterals</label>
+ <div class="row"><button class="btn primary" id="autoGo" ${ok?"":"disabled"}>Generate layout</button><button class="btn" id="autoRe" ${ok&&count("rotor")+count("spray")+count("shrub")?"":"disabled"}>Re-route pipes</button></div>
+ <div class="muted" style="font-size:12px">${ok?"Generate replaces heads, valves and mainline. Re-route keeps your heads and zones and redraws the valves and pipe.":"Trace the lawn and the house with the area tools, then mark the four devices."}</div>
+ ${I?`<div class="tscroll"><table class="t"><tr><th>Zone</th><th class="n">Heads</th><th class="n">GPM</th></tr>${I.zones.map(z=>`<tr><td><b style="color:${zcol(z.n)}">Z${z.n}</b> ${z.type==="rotor"?"rotors":"sprays"}</td><td class="n">${z.heads}</td><td class="n" style="${z.gpm>C.gpm?"color:var(--bad)":""}">${z.gpm}</td></tr>`).join("")}</table></div>
+ <div style="font-size:12px" class="muted">Laterals ≈ ${I.latFt} ft · wire run to controller ≈ ${I.wireFt} ft · supply to backflow ≈ ${I.supFt} ft${I.remote?` · ${I.remote} remote valve site(s)`:""}. Bores added to the estimate: ${I.walk} sidewalk, ${I.drv10+I.drv20} driveway.</div>`:""}`;}
+
+/* ---------- Tabs & boot ---------- */
+function showTab(t){document.querySelectorAll("nav.steps button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+ ["job","design","est","out"].forEach(x=>$("tab-"+x).hidden=x!==t);
+ if(t==="design"){renderTools();changed();requestAnimationFrame(fit)}if(t==="est")renderEst();if(t==="out")renderOut();if(t==="job")renderJob();}
+document.querySelector("nav.steps").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)});
+let confirmNew=false;
+$("btnNew").onclick=()=>{if(!confirmNew){confirmNew=true;$("btnNew").textContent="Click again to clear";setTimeout(()=>{confirmNew=false;$("btnNew").textContent="New job"},3000);return}
+ confirmNew=false;$("btnNew").textContent="New job";job=blankJob();history=[];sel=null;save();showTab("job");renderChip();toast("Blank job started");};
+$("loadJob").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);job=Object.assign(blankJob(),j);job.site=Object.assign(blankJob().site,j.site||{});save();showTab("job");renderChip();toast("Job opened")}catch(err){toast("That file is not a job file from this tool.")}});e.target.value="";};
+window.addEventListener("resize",()=>{if(!$("tab-design").hidden)fit()});
+job=load()||sampleJob();if(!job.areas)job.areas=job.sample?SAMPLE.areas:[];if(!job.laterals)job.laterals=[];if(job.sample&&!job.st)job.st={mode:"lump",soldPrice:7225,soldHours:50,membership:true};if(job.zip&&!job.juris){const Z=lookupZip(job.zip);if(Z){job.juris=Z.key;job.purveyor=Z.purv||JURIS[Z.key].purveyor}}job.site=Object.assign(blankJob().site,job.site||{});
+renderJob();renderChip();
+(async()=>{try{DL=window.claude?await window.claude.use("downloads"):null}catch(e){DL=null}
+ $("dlNote").textContent=DL?"Each download asks you to confirm the save.":STANDALONE?"":"Downloads become available when this page is opened in claude.ai.";})();
+</script>
