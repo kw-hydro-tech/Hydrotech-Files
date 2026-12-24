@@ -1,6 +1,6 @@
 # Hydro-Tech Utilities: Install Designer + Site Mapper
 
-The salesman types an address and frames the lot on Google satellite view. The site mapper then:
+The salesman types an address and frames the lot on satellite view (Esri World Imagery, or Google if you use a Google key instead). The site mapper then:
 
 1. sets the drawing background and scale automatically
 2. pulls the property line (Regrid, optional)
@@ -31,23 +31,27 @@ After changing anything in `src/`, run `node build.js` and commit `public/index.
 1. In Railway, open your project and choose **New → GitHub Repo → kw-hydro-tech/Hydrotech-Files**.
 2. In the new service, go to **Settings**, set **Root Directory** to `utilities` and leave the start command as `npm start`.
 3. Under **Variables**, add:
-   - `GOOGLE_MAPS_KEY`: see below.
+   - `ESRI_API_KEY`: see below.
    - `APP_PASSWORD`: a site password. Recommended, because the map keys cost money per use. Any user name works.
    - `REGRID_TOKEN`: optional, for automatic property lines.
 4. Under **Settings → Networking**, choose **Generate Domain**. To use a domain of your own, add something like `utilities.htiva.com`.
 
 The package pages in this repo keep running on GitHub Pages as before.
 
-## Google Maps key
+## Esri map key
 
-In Google Cloud Console:
+At **developers.arcgis.com**, sign in with your Esri account (ArcGIS Location Platform):
 
-1. Create or choose a project with billing on.
-2. Enable four APIs: **Maps JavaScript API**, **Places API (New)**, **Geocoding API** and **Maps Static API**.
-3. Create an API key. Under **Application restrictions**, choose *Websites* and add your Railway address, for example `https://your-app.up.railway.app/*`. Under **API restrictions**, allow only the four APIs above.
-4. Set a budget alert under **Billing → Budgets**.
+1. Go to **Content → New item → Developer credentials → API key credentials**.
+2. Under **Privileges**, turn on **Basemaps** and **Geocoding (not stored)**.
+3. Under **Referrer URLs**, add your Railway address, for example `https://your-app.up.railway.app`.
+4. Create the key and copy it. It's shown only once, so paste it straight into Railway as `ESRI_API_KEY`.
 
-Google's terms allow showing its imagery but not tracing it with software. That's why automatic detection reads the public-domain USDA NAIP photos and Google is only for viewing. Printed schematics use the NAIP photo as the background.
+The free tier includes a monthly allowance of map tiles and address searches that should cover normal sales volume. Check current limits on Esri's pricing page.
+
+Printed schematics use the Esri photo with Esri's credit line on the image. Automatic detection still reads the public-domain USDA NAIP photos, never the Esri or Google imagery.
+
+**Google instead (optional):** set `GOOGLE_MAPS_KEY` and leave `ESRI_API_KEY` blank. The key needs three APIs turned on: Maps JavaScript API, Geocoding API and Maps Static API. Restrict it to your site's address. If both keys are set, Esri is used.
 
 ## Limits to know
 
@@ -59,7 +63,8 @@ Google's terms allow showing its imagery but not tracing it with software. That'
 
 | Variable | Default |
 |---|---|
-| `GOOGLE_MAPS_KEY` | none (without it, the salesman enters coordinates and sees the NAIP photo) |
+| `ESRI_API_KEY` | none (without a map key, the salesman enters coordinates and sees the NAIP photo) |
+| `GOOGLE_MAPS_KEY` | none (used only if there's no Esri key) |
 | `REGRID_TOKEN` | none (the salesman traces the property line) |
 | `APP_PASSWORD` | none (site is open) |
 | `NAIP_URL` | `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer` |

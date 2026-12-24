@@ -16,10 +16,11 @@ function rep(a, b) {
 rep("[hidden]{", `.mm{position:fixed;inset:0;z-index:50;background:var(--panel);display:flex;flex-direction:column}
 .mm-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
 .mm-top input,.mm-top select{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:14px var(--f-body);background:var(--panel);color:var(--ink)}
-#mapAddr{flex:1;min-width:220px}#mapAc{flex:1;min-width:260px}#mapAc gmp-place-autocomplete{width:100%}
-.mm-body{position:relative;flex:1;min-height:0}#gmap{position:absolute;inset:0;background:#20303c}
-#mapFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffb300;box-shadow:0 0 0 4000px rgba(0,0,0,.28);pointer-events:none;max-width:none}
-#mapMsg{padding:8px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+#mapAddr{flex:1;min-width:240px}
+.mm-body{position:relative;flex:1;min-height:0;overflow:hidden}
+.mm-top select,.mm-top .btn{width:auto;flex:0 0 auto}.mm-top input{width:auto}#gmap{position:absolute;inset:0;background:#20303c}
+#mapFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffb300;box-shadow:0 0 0 4000px rgba(0,0,0,.28);pointer-events:none;max-width:none;z-index:1000}
+#mapMsg{box-sizing:border-box;height:38px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:9px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 [hidden]{`);
 
 // Site map panel at the top of the Design tab
@@ -30,12 +31,12 @@ rep(`    <aside class="insp">\n`, `    <aside class="insp">
         <div class="row"><button class="btn primary" id="mapOpen">Find property…</button><button class="btn" id="mapAuto">Auto-map site</button></div>
         <div class="row" style="font-size:13px;gap:10px"><label style="display:flex;gap:6px;align-items:center">Foundation beds <input type="number" id="mapBed" min="0" max="15" step="1" style="width:52px"> ft</label>
           <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapWoods"> Leave out trees</label></div>
-        <div class="row" id="mapKeyRow" hidden><input id="mapKey" placeholder="Google Maps key (this device only)" style="flex:1"><button class="btn" id="mapKeySave">Save</button></div>
+        <div class="row" id="mapKeyRow" hidden><input id="mapKey" placeholder="Esri or Google map key (this device only)" style="flex:1"><button class="btn" id="mapKeySave">Save</button></div>
         <div id="mapStatus" class="muted" style="font-size:12px"></div>
       </div>
 `);
 rep(`<div class="toast" id="toast" hidden></div>`, `<div class="mm" id="mapModal" hidden>
-  <div class="mm-top"><span id="mapAc"></span><input id="mapAddr" placeholder="Property address, or lat, lng"><button class="btn" id="mapFind">Find</button>
+  <div class="mm-top"><input id="mapAddr" list="mapSug" autocomplete="off" placeholder="Property address, or lat, lng"><datalist id="mapSug"></datalist><button class="btn" id="mapFind">Find</button>
     <select id="mapSize" title="How much ground the drawing covers"><option value="20">Standard lot (about 240 ft square)</option><option value="19">Large lot (about 480 ft square)</option></select>
     <button class="btn primary" id="mapUse">Use this view</button><button class="btn" id="mapClose">Cancel</button></div>
   <div class="mm-body"><div id="gmap"></div><div id="mapFrame"></div></div>

@@ -29,10 +29,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .mm{position:fixed;inset:0;z-index:50;background:var(--panel);display:flex;flex-direction:column}
 .mm-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
 .mm-top input,.mm-top select{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:14px var(--f-body);background:var(--panel);color:var(--ink)}
-#mapAddr{flex:1;min-width:220px}#mapAc{flex:1;min-width:260px}#mapAc gmp-place-autocomplete{width:100%}
-.mm-body{position:relative;flex:1;min-height:0}#gmap{position:absolute;inset:0;background:#20303c}
-#mapFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffb300;box-shadow:0 0 0 4000px rgba(0,0,0,.28);pointer-events:none;max-width:none}
-#mapMsg{padding:8px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+#mapAddr{flex:1;min-width:240px}
+.mm-body{position:relative;flex:1;min-height:0;overflow:hidden}
+.mm-top select,.mm-top .btn{width:auto;flex:0 0 auto}.mm-top input{width:auto}#gmap{position:absolute;inset:0;background:#20303c}
+#mapFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffb300;box-shadow:0 0 0 4000px rgba(0,0,0,.28);pointer-events:none;max-width:none;z-index:1000}
+#mapMsg{box-sizing:border-box;height:38px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:9px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 [hidden]{display:none!important}
 header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;
@@ -215,7 +216,7 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
         <div class="row"><button class="btn primary" id="mapOpen">Find property…</button><button class="btn" id="mapAuto">Auto-map site</button></div>
         <div class="row" style="font-size:13px;gap:10px"><label style="display:flex;gap:6px;align-items:center">Foundation beds <input type="number" id="mapBed" min="0" max="15" step="1" style="width:52px"> ft</label>
           <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapWoods"> Leave out trees</label></div>
-        <div class="row" id="mapKeyRow" hidden><input id="mapKey" placeholder="Google Maps key (this device only)" style="flex:1"><button class="btn" id="mapKeySave">Save</button></div>
+        <div class="row" id="mapKeyRow" hidden><input id="mapKey" placeholder="Esri or Google map key (this device only)" style="flex:1"><button class="btn" id="mapKeySave">Save</button></div>
         <div id="mapStatus" class="muted" style="font-size:12px"></div>
       </div>
       <div class="sec stack">
@@ -304,7 +305,7 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
 </section>
 </main>
 <div class="mm" id="mapModal" hidden>
-  <div class="mm-top"><span id="mapAc"></span><input id="mapAddr" placeholder="Property address, or lat, lng"><button class="btn" id="mapFind">Find</button>
+  <div class="mm-top"><input id="mapAddr" list="mapSug" autocomplete="off" placeholder="Property address, or lat, lng"><datalist id="mapSug"></datalist><button class="btn" id="mapFind">Find</button>
     <select id="mapSize" title="How much ground the drawing covers"><option value="20">Standard lot (about 240 ft square)</option><option value="19">Large lot (about 480 ft square)</option></select>
     <button class="btn primary" id="mapUse">Use this view</button><button class="btn" id="mapClose">Cancel</button></div>
   <div class="mm-body"><div id="gmap"></div><div id="mapFrame"></div></div>
@@ -1070,8 +1071,9 @@ $("btnNew").onclick=()=>{if(!confirmNew){confirmNew=true;$("btnNew").textContent
 $("loadJob").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);job=Object.assign(blankJob(),j);job.site=Object.assign(blankJob().site,j.site||{});save();showTab("job");renderChip();toast("Job opened")}catch(err){toast("That file is not a job file from this tool.")}});e.target.value="";};
 window.addEventListener("resize",()=>{if(!$("tab-design").hidden)fit()});
 /* ---------- Site mapper: address -> aerial -> automatic outlines ---------- */
-const MAP_KEY_LS="htu-maps-key";
-let CFG={mapsKey:"",parcels:false,server:false};
+// Map provider: Esri (ArcGIS Location Platform) or Google, whichever key the server has. Detection always uses public-domain NAIP.
+const MAP_KEY_LS="htu-maps-key",ESRI_KEY_LS="htu-esri-key";
+let CFG={mapsKey:"",esriKey:"",parcels:false,server:false};
 const EARTH=6378137;
 function merc(lat,lng){return[EARTH*lng*Math.PI/180,EARTH*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))]}
 function unmerc(x,y){return[(2*Math.atan(Math.exp(y/EARTH))-Math.PI/2)*180/Math.PI,x/EARTH*180/Math.PI]}
@@ -1080,64 +1082,100 @@ function ll2px(lat,lng){const F=geoFrame(job.bg.geo),[x,y]=merc(lat,lng);return[
 function px2ll(px,py){const F=geoFrame(job.bg.geo);return unmerc(F.xmin+px/job.bg.w*F.W,F.ymax-py/job.bg.h*F.W)}
 function geoPxPerFt(g,w){const F=geoFrame(g);return w/(F.W*Math.cos(g.lat*Math.PI/180)*3.28084)}
 function mapsKey(){return CFG.mapsKey||localStorage.getItem(MAP_KEY_LS)||""}
-function staticUrl(g){const k=mapsKey();return k?`https://maps.googleapis.com/maps/api/staticmap?center=${g.lat},${g.lng}&zoom=${g.z}&size=${g.size}x${g.size}&scale=2&maptype=satellite&key=${encodeURIComponent(k)}`:""}
+function esriKey(){return CFG.esriKey||localStorage.getItem(ESRI_KEY_LS)||""}
+function provider(){return esriKey()?"esri":mapsKey()?"google":""}
+const ESRI_TILES="https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile";
+const ESRI_GEO="https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer";
+const ESRI_ATTR="Imagery: Esri, Maxar, Earthstar Geographics, GIS User Community";
+function staticUrl(g){const k=provider()==="google"&&mapsKey();return k?`https://maps.googleapis.com/maps/api/staticmap?center=${g.lat},${g.lng}&zoom=${g.z}&size=${g.size}x${g.size}&scale=2&maptype=satellite&key=${encodeURIComponent(k)}`:""}
 function bgHref(forExport){const b=job.bg;if(!b)return"";if(!b.geo)return b.src;return forExport?(b.print||""):(staticUrl(b.geo)||b.print||"")}
 
-async function loadCfg(){try{const r=await fetch("api/config");if(r.ok){CFG=Object.assign(await r.json(),{server:true})}}catch(e){}renderMapBox()}
+async function loadCfg(){try{const r=await fetch("api/config");if(r.ok){CFG=Object.assign(CFG,await r.json(),{server:true})}}catch(e){}renderMapBox()}
 function renderMapBox(){const B=$("mapBox");if(!B)return;const g=job.bg&&job.bg.geo;
  if(!CFG.server){$("mapNote").textContent="Address search and auto-mapping run on the hosted Hydro-Tech Utilities site.";}
  else $("mapNote").textContent=g?`Aerial set at ${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}. Auto-map outlines the house, driveway, walks, beds and lawn for you to check.`:"Search the address, frame the lot, and the drawing, scale and outlines are set for you.";
  $("mapAuto").disabled=!g||!CFG.server;$("mapOpen").disabled=!CFG.server;
- const C=mapCfg();$("mapBed").value=C.bed;$("mapWoods").checked=C.woods;$("mapKeyRow").hidden=!!CFG.mapsKey||!CFG.server;}
+ const C=mapCfg();$("mapBed").value=C.bed;$("mapWoods").checked=C.woods;$("mapKeyRow").hidden=!!(CFG.mapsKey||CFG.esriKey)||!CFG.server;}
 function mapCfg(){job.mapCfg=Object.assign({bed:4,woods:true},job.mapCfg||{});return job.mapCfg}
 function mstat(m,bad){const s=$("mapStatus");s.innerHTML=m;s.style.color=bad?"var(--bad)":""}
 
-/* --- Google map picker --- */
-let GM=null,gmap=null,gmark=null,picked=null;
+/* --- map picker (Esri via Leaflet, or Google) --- */
+let gmap=null,gmark=null,picked=null,mapKind="";
+const loadScript=(src)=>new Promise((ok,bad)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>bad(new Error("map library did not load"));document.head.appendChild(s)});
+function loadLeaflet(){if(window.L&&L.map)return Promise.resolve();const l=document.createElement("link");l.rel="stylesheet";l.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(l);
+ return loadScript("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js")}
 function loadGmaps(key){if(window.google&&google.maps&&google.maps.importLibrary)return Promise.resolve();
  return new Promise((ok,bad)=>{window.__gmInit=ok;const s=document.createElement("script");s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&callback=__gmInit`;s.onerror=()=>bad(new Error("Google Maps did not load"));document.head.appendChild(s)})}
-function frameSize(){const z=+$("mapSize").value;return gmap?640*2**(gmap.getZoom()-z):320}
+const mZoom=()=>gmap.getZoom();
+const mCenter=()=>{const c=gmap.getCenter();return mapKind==="google"?{lat:c.lat(),lng:c.lng()}:{lat:c.lat,lng:c.lng}};
+function mSet(lat,lng,z){if(mapKind==="esri")gmap.invalidateSize();if(mapKind==="google"){gmap.setCenter({lat,lng});if(z)gmap.setZoom(z)}else gmap.setView([lat,lng],z||gmap.getZoom())}
+function mMark(lat,lng){if(mapKind==="google"){if(!gmark)gmark=new google.maps.Marker({map:gmap});gmark.setPosition({lat,lng})}else{if(!gmark)gmark=L.circleMarker([lat,lng],{radius:6,color:"#ffb300",weight:3,fillOpacity:0}).addTo(gmap);gmark.setLatLng([lat,lng])}}
+function frameSize(){const z=+$("mapSize").value;return gmap?640*2**(mZoom()-z):320}
 function drawFrame(){const f=$("mapFrame"),s=frameSize();f.style.width=f.style.height=s+"px"}
-async function openMap(){$("mapModal").hidden=false;$("mapMsg").textContent="";const key=mapsKey();
- if(!key){$("mapMsg").textContent="No Google Maps key yet. Type coordinates (lat, lng) and press Find; the drawing will use government aerial photos.";$("mapAddr").hidden=false;return}
- try{await loadGmaps(key);GM=await google.maps.importLibrary("maps");await google.maps.importLibrary("geocoding");}catch(e){$("mapMsg").textContent="Google Maps did not load. Check the key and its allowed sites.";return}
- const g=job.bg&&job.bg.geo,start=g?{lat:g.lat,lng:g.lng}:{lat:39.0067,lng:-77.4291};
- if(!gmap){gmap=new GM.Map($("gmap"),{center:start,zoom:g?g.z:16,mapTypeId:"satellite",tilt:0,isFractionalZoomEnabled:false,streetViewControl:false,rotateControl:false,fullscreenControl:false,mapTypeControl:false,gestureHandling:"greedy"});
-  gmap.addListener("zoom_changed",drawFrame);
-  try{const P=await google.maps.importLibrary("places");const ac=new P.PlaceAutocompleteElement({includedRegionCodes:["us"]});ac.id="mapAcEl";$("mapAc").appendChild(ac);$("mapAddr").hidden=true;
-   ac.addEventListener("gmp-select",async ev=>{try{const pl=ev.placePrediction.toPlace();await pl.fetchFields({fields:["location","formattedAddress","addressComponents"]});
-    goTo(pl.location.lat(),pl.location.lng(),(pl.addressComponents||[]).map(c=>({l:c.longText,s:c.shortText,t:c.types})),pl.formattedAddress)}catch(e){$("mapMsg").textContent="Could not open that address."}});
-  }catch(e){$("mapAddr").hidden=false}}
- else gmap.setCenter(start);
- drawFrame();}
-function goTo(lat,lng,comps,label){picked={lat,lng,comps:comps||[],label:label||""};
- if(gmap){gmap.setCenter({lat,lng});gmap.setZoom(+$("mapSize").value);if(!gmark)gmark=new google.maps.Marker({map:gmap});gmark.setPosition({lat,lng});}
+async function openMap(){$("mapModal").hidden=false;$("mapMsg").textContent="";const P=provider();
+ if(!P){$("mapMsg").textContent="No map key yet. Type coordinates (lat, lng) and press Find; the drawing will use government aerial photos.";return}
+ const g=job.bg&&job.bg.geo,start=g?{lat:g.lat,lng:g.lng}:{lat:39.0067,lng:-77.4291},z0=g?g.z:16;
+ if(gmap&&mapKind===P){mSet(start.lat,start.lng);drawFrame();return}
+ await new Promise(r=>requestAnimationFrame(r));
+ try{
+  if(P==="esri"){await loadLeaflet();mapKind="esri";
+   gmap=L.map($("gmap"),{zoomSnap:1,maxZoom:21,attributionControl:true}).setView([start.lat,start.lng],z0);
+   L.tileLayer(`${ESRI_TILES}/{z}/{y}/{x}?token=${encodeURIComponent(esriKey())}`,{maxZoom:21,maxNativeZoom:19,attribution:"Esri, Maxar, Earthstar Geographics, GIS User Community"}).addTo(gmap);
+   gmap.on("zoomend",drawFrame);
+  }else{await loadGmaps(mapsKey());const GM=await google.maps.importLibrary("maps");await google.maps.importLibrary("geocoding");mapKind="google";
+   gmap=new GM.Map($("gmap"),{center:start,zoom:z0,mapTypeId:"satellite",tilt:0,isFractionalZoomEnabled:false,streetViewControl:false,rotateControl:false,fullscreenControl:false,mapTypeControl:false,gestureHandling:"greedy"});
+   gmap.addListener("zoom_changed",drawFrame);}
+ }catch(e){$("mapMsg").textContent="The map did not load. Check the map key and the sites it allows.";return}
+ drawFrame();$("mapAddr").focus();}
+function goTo(lat,lng,addr,label){picked={lat,lng,addr:addr||null,label:label||""};
  $("mapMsg").textContent=label?`Found: ${label}. Center the lot in the square, then Use this view.`:"Center the lot in the square, then Use this view.";
+ if(gmap){mSet(lat,lng,+$("mapSize").value);mMark(lat,lng)}
  if(!gmap)useView();}
+// Esri address suggestions as you type
+let sugT=null,sugs=[];
+async function suggest(){const q=$("mapAddr").value.trim(),k=esriKey();if(provider()!=="esri"||q.length<4||/^-?\d+(\.\d+)?\s*,/.test(q))return;
+ try{const r=await fetch(`${ESRI_GEO}/suggest?f=json&countryCode=USA&category=Address,Postal&maxSuggestions=6&text=${encodeURIComponent(q)}&token=${encodeURIComponent(k)}`);const d=await r.json();
+  sugs=d.suggestions||[];$("mapSug").innerHTML=sugs.map(s=>`<option value="${s.text.replace(/"/g,"&quot;")}">`).join("")}catch(e){}}
 async function findAddr(){const q=$("mapAddr").value.trim();if(!q)return;
- const m=q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);if(m)return goTo(+m[1],+m[2],[],"");
- if(!gmap){$("mapMsg").textContent="Without a Google key, enter coordinates like 39.0488, -78.1858";return}
- try{const r=await new google.maps.Geocoder().geocode({address:q,region:"us"});const x=r.results[0];
-  goTo(x.geometry.location.lat(),x.geometry.location.lng(),x.address_components.map(c=>({l:c.long_name,s:c.short_name,t:c.types})),x.formatted_address)}catch(e){$("mapMsg").textContent="Address not found."}}
-function fillAddress(comps){if(!comps.length)return;const get=(t,s)=>{const c=comps.find(c=>c.t.includes(t));return c?(s?c.s:c.l):""};
- const street=[get("street_number"),get("route")].filter(Boolean).join(" ");if(!street)return;
- if(job.street&&job.street!==street&&!confirm(`Replace the job address with ${street}?`))return;
- job.street=street;job.city=get("locality")||get("sublocality")||get("postal_town")||get("administrative_area_level_3");job.state=get("administrative_area_level_1",1);job.zip=get("postal_code");
+ const m=q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);if(m)return goTo(+m[1],+m[2],null,"");
+ const P=provider();
+ if(P==="esri"){try{const s=sugs.find(s=>s.text===q);
+   const r=await fetch(`${ESRI_GEO}/findAddressCandidates?f=json&outFields=StAddr,City,RegionAbbr,Postal&maxLocations=1&countryCode=USA&SingleLine=${encodeURIComponent(q)}${s?"&magicKey="+encodeURIComponent(s.magicKey):""}&token=${encodeURIComponent(esriKey())}`);
+   const d=await r.json(),c=(d.candidates||[])[0];if(!c){$("mapMsg").textContent=d.error?"Address search failed. Check that the Esri key allows geocoding.":"Address not found.";return}
+   const a=c.attributes||{};goTo(c.location.y,c.location.x,{street:a.StAddr||"",city:a.City||"",state:a.RegionAbbr||"",zip:(a.Postal||"").slice(0,5)},c.address)}catch(e){$("mapMsg").textContent="Address search failed."}return}
+ if(P==="google"&&window.google){try{const r=await new google.maps.Geocoder().geocode({address:q,region:"us"});const x=r.results[0],C=x.address_components,get=(t,s)=>{const c=C.find(c=>c.types.includes(t));return c?(s?c.short_name:c.long_name):""};
+   goTo(x.geometry.location.lat(),x.geometry.location.lng(),{street:[get("street_number"),get("route")].filter(Boolean).join(" "),city:get("locality")||get("sublocality")||get("administrative_area_level_3"),state:get("administrative_area_level_1",1),zip:get("postal_code")},x.formatted_address)}catch(e){$("mapMsg").textContent="Address not found."}return}
+ $("mapMsg").textContent="Without a map key, enter coordinates like 39.0488, -78.1858";}
+function fillAddress(a){if(!a||!a.street)return;
+ if(job.street&&job.street!==a.street&&!confirm(`Replace the job address with ${a.street}?`))return;
+ job.street=a.street;job.city=a.city;job.state=a.state;job.zip=a.zip;
  const Z=lookupZip(job.zip);if(Z){job.juris=Z.key;job.purveyor=Z.purv||JURIS[Z.key].purveyor}}
 async function useView(){
- const c=gmap?gmap.getCenter():null,lat=c?c.lat():picked&&picked.lat,lng=c?c.lng():picked&&picked.lng;if(lat==null){$("mapMsg").textContent="Search an address first.";return}
+ const c=gmap?mCenter():picked,lat=c&&c.lat,lng=c&&c.lng;if(lat==null){$("mapMsg").textContent="Search an address first.";return}
  const busy=(job.items||[]).length||(job.lines||[]).length||(job.areas||[]).length;
  if(busy&&!job.sample&&!confirm("This replaces the current drawing (heads, pipe and outlines). Continue?"))return;
  if(job.sample)job=blankJob();
  pushHist();const geo={lat,lng,z:+$("mapSize").value,size:640,pt:picked?[picked.lat,picked.lng]:[lat,lng]};
  job.bg={geo,w:1280,h:1280,src:null,print:null};job.bgOp=0.85;job.pxPerFt=geoPxPerFt(geo,1280);
  job.items=[];job.lines=[];job.areas=[];job.laterals=[];job.autoInfo=null;
- if(picked)fillAddress(picked.comps);
+ if(picked)fillAddress(picked.addr);
  $("mapModal").hidden=true;changed();fit();renderMapBox();
  loadPrint().then(()=>{renderCanvas()}).catch(()=>{});
  autoMap();}
-async function loadPrint(){const F=geoFrame(job.bg.geo);const im=await naipImg(F,640,"rgb");const c=document.createElement("canvas");c.width=c.height=1280;
- const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(im,0,0,1280,1280);job.bg.print=c.toDataURL("image/jpeg",0.78);save();}
+// Drawing background: Esri World Imagery when available (also printed, with credit), else the NAIP photo
+async function loadPrint(){const geo=job.bg.geo;let url=null;
+ if(provider()==="esri"){for(const zt of[geo.z,geo.z-1]){try{url=await esriComposite(geo,zt);break}catch(e){}}}
+ if(!url){const F=geoFrame(geo);const im=await naipImg(F,640,"rgb");const c=document.createElement("canvas");c.width=c.height=1280;
+  const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(im,0,0,1280,1280);stamp(x,"Imagery: USDA NAIP");url=c.toDataURL("image/jpeg",0.78)}
+ if(job.bg&&job.bg.geo===geo){job.bg.print=url;save()}}
+function stamp(x,t){x.font="600 15px Arial";const w=x.measureText(t).width+12;x.fillStyle="rgba(255,255,255,.8)";x.fillRect(1280-w,1280-22,w,22);x.fillStyle="#222";x.fillText(t,1280-w+6,1280-6)}
+function tile(url){return new Promise((ok,bad)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>ok(im);im.onerror=()=>bad(new Error("tile"));im.src=url})}
+async function esriComposite(geo,zt){const n=256*2**zt,span=640*2**(zt-geo.z),s=1280/span;
+ const wx=(geo.lng+180)/360*n,sl=Math.sin(geo.lat*Math.PI/180),wy=(.5-Math.log((1+sl)/(1-sl))/(4*Math.PI))*n,left=wx-span/2,top=wy-span/2;
+ const c=document.createElement("canvas");c.width=c.height=1280;const x=c.getContext("2d");x.imageSmoothingQuality="high";const jobs=[];
+ for(let ty=Math.floor(top/256);ty<=Math.floor((top+span)/256);ty++)for(let tx=Math.floor(left/256);tx<=Math.floor((left+span)/256);tx++)
+  jobs.push(tile(`${ESRI_TILES}/${zt}/${ty}/${tx}?blankTile=false&token=${encodeURIComponent(esriKey())}`).then(im=>x.drawImage(im,(tx*256-left)*s,(ty*256-top)*s,256*s+.5,256*s+.5)));
+ await Promise.all(jobs);stamp(x,ESRI_ATTR);return c.toDataURL("image/jpeg",0.8)}
 function naipImg(F,size,bands){return new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>bad(new Error("aerial imagery unavailable"));
  im.src=`api/naip?xmin=${F.xmin.toFixed(2)}&ymin=${F.ymin.toFixed(2)}&xmax=${F.xmax.toFixed(2)}&ymax=${F.ymax.toFixed(2)}&size=${size}&bands=${bands}`})}
 function pixels(im,n){const c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0,n,n);return x.getImageData(0,0,n,n).data}
@@ -1233,8 +1271,9 @@ window.onLotDrawn=()=>{if(job.bg&&job.bg.geo&&CFG.server&&!(job.areas||[]).some(
 
 document.addEventListener("click",e=>{const id=e.target.id;
  if(id==="mapOpen")openMap();else if(id==="mapClose")$("mapModal").hidden=true;else if(id==="mapUse")useView();else if(id==="mapFind")findAddr();else if(id==="mapAuto")autoMap();
- else if(id==="mapKeySave"){const v=$("mapKey").value.trim();if(v)localStorage.setItem(MAP_KEY_LS,v);else localStorage.removeItem(MAP_KEY_LS);toast(v?"Map key saved on this device":"Map key removed");renderCanvas();}});
+ else if(id==="mapKeySave"){const v=$("mapKey").value.trim();if(!v){localStorage.removeItem(MAP_KEY_LS);localStorage.removeItem(ESRI_KEY_LS)}else localStorage.setItem(v.startsWith("AIza")?MAP_KEY_LS:ESRI_KEY_LS,v);toast(v?"Map key saved on this device":"Map keys removed");renderCanvas();}});
 document.addEventListener("keydown",e=>{if(e.target.id==="mapAddr"&&e.key==="Enter")findAddr()});
+document.addEventListener("input",e=>{if(e.target.id==="mapAddr"){clearTimeout(sugT);sugT=setTimeout(suggest,250)}});
 document.addEventListener("change",e=>{if(e.target.id==="mapSize")drawFrame();if(e.target.id==="mapBed"){mapCfg().bed=Math.max(0,+e.target.value||0);save()}if(e.target.id==="mapWoods"){mapCfg().woods=e.target.checked;save()}});
 
 job=load()||sampleJob();if(!job.areas)job.areas=job.sample?SAMPLE.areas:[];if(!job.laterals)job.laterals=[];if(job.sample&&!job.st)job.st={mode:"lump",soldPrice:7225,soldHours:50,membership:true};if(job.zip&&!job.juris){const Z=lookupZip(job.zip);if(Z){job.juris=Z.key;job.purveyor=Z.purv||JURIS[Z.key].purveyor}}job.site=Object.assign(blankJob().site,job.site||{});

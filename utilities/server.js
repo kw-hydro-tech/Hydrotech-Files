@@ -7,6 +7,7 @@ const path = require("path");
 
 const PORT = process.env.PORT || 3000;
 const MAPS_KEY = process.env.GOOGLE_MAPS_KEY || "";
+const ESRI_KEY = process.env.ESRI_API_KEY || "";
 const REGRID_TOKEN = process.env.REGRID_TOKEN || "";
 const APP_PASSWORD = process.env.APP_PASSWORD || "";
 const NAIP_URL = (process.env.NAIP_URL || "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer").replace(/\/$/, "");
@@ -116,7 +117,7 @@ http.createServer(async (req, res) => {
     const u = new URL(req.url, "http://x");
     const p = u.pathname;
     if (p === "/healthz") return send(res, 200, { ok: true });
-    if (p === "/api/config") return send(res, 200, { mapsKey: MAPS_KEY, parcels: !!REGRID_TOKEN });
+    if (p === "/api/config") return send(res, 200, { mapsKey: MAPS_KEY, esriKey: ESRI_KEY, parcels: !!REGRID_TOKEN });
     if (p === "/api/naip") return await naip(u.searchParams, res);
     if (p === "/api/buildings") return await buildings(u.searchParams, res);
     if (p === "/api/parcel") return await parcel(u.searchParams, res);
