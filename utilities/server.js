@@ -1,4 +1,4 @@
-// Hydro-Tech Utilities server. No dependencies: Node 18+ only.
+// Irrigation Utilities server. No dependencies: Node 18+ only.
 // Serves the designer and keeps API keys and outside data requests on the server side.
 "use strict";
 const http = require("http");
@@ -117,7 +117,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 
 http.createServer(async (req, res) => {
   try {
-    if (!authorized(req)) return send(res, 401, "Sign in required", "text/plain", { "WWW-Authenticate": 'Basic realm="Hydro-Tech Utilities"' });
+    if (!authorized(req)) return send(res, 401, "Sign in required", "text/plain", { "WWW-Authenticate": 'Basic realm="Irrigation Utilities"' });
     const u = new URL(req.url, "http://x");
     const p = u.pathname;
     if (p === "/healthz") return send(res, 200, { ok: true });
@@ -133,4 +133,4 @@ http.createServer(async (req, res) => {
     console.error(req.url, e.message);
     if (!res.headersSent) send(res, 502, { error: e.name === "AbortError" ? "upstream timed out" : "upstream error" });
   }
-}).listen(PORT, () => console.log(`Hydro-Tech Utilities on :${PORT}`));
+}).listen(PORT, () => console.log(`Irrigation Utilities on :${PORT}`));

@@ -1,4 +1,4 @@
-<title>Hydro-Tech Utilities</title>
+<title>Irrigation Utilities</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -104,7 +104,7 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
 </style>
 
 <header class="bar">
-  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Hydro-Tech Utilities</span> <small>Install Designer · <span id="mkChip"></span></small></div>
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Irrigation Utilities</span> <small>Install Designer · <span id="mkChip"></span></small></div>
   <nav class="steps" role="tablist">
     <button role="tab" data-tab="job" aria-selected="true">1 · Job &amp; site</button>
     <button role="tab" data-tab="design" aria-selected="false">2 · Design</button>
@@ -146,6 +146,8 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
       <div class="juris" id="jurisBox"></div>
       <div class="grid g2">
         <label class="f">Permit jurisdiction<select id="j_juris"></select></label>
+        <label class="f" id="jurisNameWrap" hidden>Jurisdiction name<input id="j_jurisName" placeholder="e.g. City of Manassas"></label>
+        <label class="f" id="jurisFeeWrap" hidden>Permit fee ($)<input id="j_jurisFee" type="number" min="0" step="1" placeholder="0"></label>
         <label class="f">Water purveyor (backflow authority)<input id="j_purveyor"></label>
         <label class="f">Permit #<input id="j_permitNo" placeholder="Add once issued"></label>
       </div>
@@ -447,7 +449,7 @@ function zones(){const s=new Set();job.items.forEach(i=>{if(i.zone)s.add(i.zone)
  return list;}
 function realZones(){return zones().filter(z=>z.valves||z.rotor||z.spray||z.shrub||z.type==="drip")}
 function count(t){return job.items.filter(i=>i.type===t).length}
-function jurisInfo(){const j=JURIS[job.juris];return j||null}
+function jurisInfo(){if(job.juris==="OTHER")return{name:(job.jurisName||"").trim()||"Other jurisdiction",purveyor:"",custom:true};const j=JURIS[job.juris];return j||null}
 
 function compute(){
  const T=job.tier, L=[], add=(code,qty,extra)=>{if(!qty)return;const s=PB.svc[code];if(!s)return;L.push({code,name:s.n,qty,price:s.p,hours:s.h,...(extra||{})})};
@@ -464,7 +466,7 @@ function compute(){
  const nz=zs.length; add("PKG-MODULE-3STA",Math.ceil(Math.max(0,nz-4)/3));
  add("PKG-MAINLINE-FT",lineFt("mainline"));
  add("PKG-CONN-"+job.conn,1);
- const J=jurisInfo(); if(J){add(job.conn.startsWith("OUT")&&J.permitOut?J.permitOut:J.permit,1)}
+ const J=jurisInfo(); if(J&&J.custom){if(+job.jurisFee>0)L.push({code:"CUSTOM",name:`Permit - ${J.name}`,qty:1,price:+job.jurisFee,hours:0,custom:1})}else if(J){add(job.conn.startsWith("OUT")&&J.permitOut?J.permitOut:J.permit,1)}
  add("PKG-BF-TEST",1);
  add("PKG-OPT-HOSEBIB",count("hosebib"));
  const S=job.site, heads=count("rotor")+count("spray")+count("shrub");
@@ -498,7 +500,9 @@ function flags(E){
  {const mm=mkMissing();if(mm.length)f.push(`Market settings for ${mk().label} are incomplete: ${mm.join(", ")}. Fill them in at the bottom of step 1.`);}
  if(!job.customer)f.push("Customer name is missing.");
  if(!job.street||!job.zip)f.push("Property address is incomplete.");
- if(!job.juris)f.push("Permit jurisdiction not identified. Choose one in step 1.");
+ if(!job.juris)f.push("Permit jurisdiction not identified. Choose one in step 1, or choose Other and type it in.");
+ if(job.juris==="OTHER"&&!(job.jurisName||"").trim())f.push("Type the permit jurisdiction name in step 1.");
+ if(job.juris==="OTHER"&&!(+job.jurisFee>0))f.push("No permit fee entered for the typed-in jurisdiction.");
  else if(ZIPS[job.zip]?.note)f.push("Jurisdiction check: "+ZIPS[job.zip].note);
  if(!count("poc"))f.push("No point of connection marked on the drawing.");
  if(!count("backflow"))f.push("No backflow preventer marked on the drawing.");
@@ -630,7 +634,7 @@ $("bgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new File
  job.bg={src:c.toDataURL("image/jpeg",0.8),w:c.width,h:c.height};job.pxPerFt=null;changed();fit();toast("Background added. Set the scale next.");};img.src=r.result};r.readAsDataURL(f);e.target.value="";};
 
 /* ---------- Step 1 bindings ---------- */
-const FIELDS=["customer","phone","email","salesman","street","city","state","zip","juris","purveyor","permitNo","waterAcct","tier","conn","drive","date","installDate","warrantyStart","crew","hpd","notes"];
+const FIELDS=["customer","phone","email","salesman","street","city","state","zip","juris","jurisName","jurisFee","purveyor","permitNo","waterAcct","tier","conn","drive","date","installDate","warrantyStart","crew","hpd","notes"];
 function renderJob(){
  FIELDS.forEach(f=>{const el=$("j_"+f);if(el&&el.value!==String(job[f]??""))el.value=job[f]??""});
  $("j_market").innerHTML=Object.entries(MARKETS).map(([k,v])=>`<option value="${k}"${k===mk().key?" selected":""}>${esc(mk().key===k?mk().name:(Object.assign({},v,mkOver()[k]||{}).name||v.label))}</option>`).join("");
@@ -638,14 +642,15 @@ function renderJob(){
   const o=Object.assign({},MARKETS[m.key],mkOver()[m.key]||{});
   if(!$("mkFields").contains(document.activeElement))$("mkFields").innerHTML=MK_FIELDS.map(([f,l])=>`<label class="f">${l}<input id="mk_${f}" value="${esc(o[f]||"")}"${f!=="short"&&!String(o[f]||"").trim()?' style="border-color:var(--warn)"':""}></label>`).join("");}
  $("j_wifi").checked=!!job.wifi;$("wifiWrap").hidden=job.tier!=="G";
- $("j_juris").innerHTML=`<option value="">Not identified</option>`+Object.entries(JURIS).map(([k,v])=>`<option value="${k}"${k===job.juris?" selected":""}>${v.name}</option>`).join("");
+ $("j_juris").innerHTML=`<option value="">Not identified</option>`+Object.entries(JURIS).map(([k,v])=>`<option value="${k}"${k===job.juris?" selected":""}>${v.name}</option>`).join("")+`<option value="OTHER"${job.juris==="OTHER"?" selected":""}>Other (type it in)…</option>`;
+ $("jurisNameWrap").hidden=$("jurisFeeWrap").hidden=job.juris!=="OTHER";
  const q=encodeURIComponent([job.street,job.city,job.state,job.zip].filter(Boolean).join(", "));
  $("mapsLink").href=q?`https://www.google.com/maps/search/?api=1&query=${q}`:"https://www.google.com/maps";
  const Z=lookupZip(job.zip),J=jurisInfo(),pb=J&&PB.svc[job.conn.startsWith("OUT")&&J.permitOut?J.permitOut:J.permit];
- $("jurisBox").innerHTML=J?`<div class="row" style="justify-content:space-between"><b>${esc(J.name)}</b>${Z&&Z.key===job.juris?`<span class="pill ok">Matched from ZIP ${esc(job.zip)}</span>`:`<span class="pill">Set manually</span>`}</div>
-  <div>Backflow authority: <b style="font-size:14px">${esc(job.purveyor||J.purveyor)}</b></div>
-  <div class="muted">Permit line: <span class="mono">${pb?esc(pb.n)+" · "+fmt$(pb.p):"none"}</span></div>${Z&&Z.note&&Z.key===job.juris?`<div class="pill warn" style="border-radius:6px;padding:6px 8px">${esc(Z.note)}</div>`:""}`
-  :`<div class="muted">Enter the ZIP code to identify the permit jurisdiction and the water purveyor that receives the backflow test.</div>`;
+ $("jurisBox").innerHTML=J?`<div class="row" style="justify-content:space-between"><b>${esc(J.name)}</b>${Z&&Z.key===job.juris?`<span class="pill ok">Matched from ZIP ${esc(job.zip)}</span>`:J.custom?`<span class="pill warn">Typed in</span>`:`<span class="pill">Set manually</span>`}</div>
+  <div>Backflow authority: <b style="font-size:14px">${esc(job.purveyor||J.purveyor||(J.custom?"type the water purveyor below":""))}</b></div>
+  <div class="muted">Permit line: <span class="mono">${pb?esc(pb.n)+" · "+fmt$(pb.p):J.custom?(+job.jurisFee>0?esc("Permit - "+J.name)+" · "+fmt$(+job.jurisFee):"enter the permit fee"):"none"}</span></div>${Z&&Z.note&&Z.key===job.juris?`<div class="pill warn" style="border-radius:6px;padding:6px 8px">${esc(Z.note)}</div>`:""}`
+  :`<div class="muted">Enter the ZIP code to identify the permit jurisdiction and the water purveyor that receives the backflow test.${/^\d{5}$/.test(job.zip||"")&&!Z?` ZIP ${esc(job.zip)} isn't in the list: choose <b>Other (type it in)</b>.`:""}</div>`;
  const S=job.site;Object.keys(S).forEach(k=>{const el=$("s_"+k);if(!el)return;if(el.type==="checkbox")el.checked=!!S[k];else if(el.value!==String(S[k]||""))el.value=S[k]||""});
  $("sampleNote").hidden=!job.sample;
 }
@@ -654,7 +659,7 @@ document.addEventListener("input",e=>{const id=e.target.id||"";
  if(id.startsWith("j_")){const f=id.slice(2);if(f==="wifi")job.wifi=e.target.checked;else job[f]=e.target.type==="number"?+e.target.value:e.target.value;
   if(f==="market"&&!job.street){job.state=mk().state||job.state;}
   if(f==="zip"&&/^\d{5}$/.test(job.zip)){const Z=lookupZip(job.zip);if(Z){job.juris=Z.key;job.purveyor=Z.purv||JURIS[Z.key].purveyor;job.purveyorAuto=true;}}
-  if(f==="juris"){job.purveyor=job.juris?JURIS[job.juris].purveyor:"";}
+  if(f==="juris"){job.purveyor=JURIS[job.juris]?JURIS[job.juris].purveyor:"";}
   if(f==="installDate"&&!job.warrantyStart){}
   save();renderJob();renderChip();}
  if(id.startsWith("s_")){const k=id.slice(2);job.site[k]=e.target.type==="checkbox"?e.target.checked:(+e.target.value||0);save();renderEst();renderChip();}
