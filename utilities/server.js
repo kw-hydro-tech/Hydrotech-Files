@@ -59,9 +59,13 @@ async function naip(q, res) {
     bbox: b.join(","), bboxSR: "3857", imageSR: "3857", size: `${size},${size}`,
     format: "png", pixelType: "U8", bandIds: bands, interpolation: "RSP_BilinearInterpolation", f: "image",
   }).toString();
-  const r = await upstream(u);
-  const type = r.headers.get("content-type") || "";
-  if (!r.ok || !type.startsWith("image/")) return send(res, 502, { error: "NAIP imagery unavailable", status: r.status });
+  // The free USGS server sometimes times out; try up to 3 times.
+  let r, type = "";
+  for (let i = 0; i < 3; i++) {
+    try { r = await upstream(u, {}, 20000); type = r.headers.get("content-type") || ""; if (r.ok && type.startsWith("image/")) break; } catch (e) { r = null; }
+    await new Promise((ok) => setTimeout(ok, 800 * (i + 1)));
+  }
+  if (!r || !r.ok || !type.startsWith("image/")) return send(res, 502, { error: "NAIP imagery unavailable", status: r ? r.status : 0 });
   const buf = Buffer.from(await r.arrayBuffer());
   cachePut(key, { buf });
   send(res, 200, buf, "image/png", { "Cache-Control": "private, max-age=3600" });
