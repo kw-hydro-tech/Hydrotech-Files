@@ -206,7 +206,7 @@ http.createServer(async (req, res) => {
     const u = new URL(req.url, "http://x");
     const p = u.pathname;
     res.setHeader("X-Frame-Options", "SAMEORIGIN"); res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("Referrer-Policy", "same-origin");
-    if (p === "/healthz") return send(res, 200, { ok: true });
+    if (p === "/healthz") return send(res, 200, { ok: true, persistent: store.PERSISTENT });
     const user = currentUser(req);
     if (p.startsWith("/api/")) return await api(req, res, p, u.searchParams, user);
     if (p === "/login" || p === "/login.html") {
