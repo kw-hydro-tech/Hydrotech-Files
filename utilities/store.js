@@ -108,6 +108,18 @@ function login(u, pw, ip) {
   return user;
 }
 
+// Admin password recovery with the setup code (APP_PASSWORD). Only works for admin accounts.
+function recoverAdmin(u, password, codeOk, ip) {
+  const key = "recover|" + ip;
+  if (!loginAllowed(key)) throw new Error("Too many attempts. Try again in 15 minutes.");
+  const user = findUser(u);
+  if (!codeOk || !user || user.role !== "admin") { loginMiss(key); throw new Error("The setup code or admin username is not right."); }
+  if (!validPw(password)) throw new Error("Passwords need at least 8 characters.");
+  Object.assign(user, hashPw(password)); user.ver = (user.ver || 1) + 1; user.disabled = false;
+  misses.delete(key); user.lastLogin = new Date().toISOString(); saveUsers();
+  return user;
+}
+
 /* ---------- shared settings ---------- */
 let settings = readJson("settings.json", { markets: {} });
 function getSettings() { return settings; }
@@ -154,6 +166,7 @@ function deleteJob(id, user) {
 }
 
 module.exports = {
+  recoverAdmin,
   PERSISTENT, needsSetup: () => users.length === 0, users: () => users.map(pub), createUser, updateUser, deleteUser, findUser, pub,
   offices, officesFor, setLastOffice, makeToken, userFromToken, login, getSettings, putSettings, listJobs, getJob, saveJob, deleteJob, DAYS,
 };

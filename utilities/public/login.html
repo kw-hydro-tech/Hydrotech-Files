@@ -40,7 +40,7 @@ button:disabled{opacity:.6;cursor:default}
     <button id="go">Sign in</button>
     <p class="err" id="err" role="alert"></p>
   </form>
-  <p class="note" id="note">Forgot your password? Ask an admin to reset it.</p>
+  <p class="note" id="note"><button class="link" id="forgot" type="button">Forgot your password?</button></p>
   <div id="pick" hidden>
     <div class="offs" id="offs"></div>
     <p class="err" id="perr" role="alert"></p>
@@ -48,7 +48,7 @@ button:disabled{opacity:.6;cursor:default}
   </div>
 </main>
 <script>
-const $=id=>document.getElementById(id);let setup=false;
+const $=id=>document.getElementById(id);let setup=false,recover=false;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
 async function showPicker(){
@@ -66,12 +66,16 @@ if(location.pathname==="/office")showPicker();
 if(location.pathname!=="/office")fetch("/api/setup").then(r=>r.json()).then(d=>{if(!d.needsSetup)return;setup=true;
  $("sub").textContent="First-time setup: create the admin account.";$("setupOnly").hidden=$("pw2Wrap").hidden=false;$("go").textContent="Create admin account";
  $("pw").autocomplete="new-password";$("note").textContent=d.codeConfigured?"The setup code is the APP_PASSWORD value set in Railway.":"Set APP_PASSWORD in Railway first. It becomes the setup code for this page.";}).catch(()=>{});
-$("f").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
- if(setup&&$("pw").value!==$("pw2").value){$("err").textContent="The passwords don't match.";return}
- if(setup&&$("pw").value.length<8){$("err").textContent="Use at least 8 characters for the password.";return}
+document.addEventListener("click",e=>{if(e.target.id==="forgot"){recover=true;$("sub").innerHTML="<b>Reset an admin password.</b> Not an admin? Ask an admin to reset yours in Settings → Users.";
+ $("setupOnly").hidden=$("pw2Wrap").hidden=false;$("name").parentElement.hidden=true;$("pw").autocomplete="new-password";$("pw").previousSibling.textContent="New password";
+ $("go").textContent="Reset password and sign in";$("note").innerHTML='The setup code is the APP_PASSWORD value in Railway (your service → Variables). · <button class="link" id="back" type="button">Back to sign in</button>';$("code").focus()}
+ if(e.target.id==="back")location.reload()});
+$("f").onsubmit=async e=>{e.preventDefault();$("err").textContent="";const two=setup||recover;
+ if(two&&$("pw").value!==$("pw2").value){$("err").textContent="The passwords don't match.";return}
+ if(two&&$("pw").value.length<8){$("err").textContent="Use at least 8 characters for the password.";return}
  $("go").disabled=true;
- try{const r=await fetch(setup?"/api/setup":"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(setup?{code:$("code").value,name:$("name").value,u:$("u").value,password:$("pw").value}:{u:$("u").value,password:$("pw").value})});
+ try{const r=await fetch(setup?"/api/setup":recover?"/api/recover":"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(setup?{code:$("code").value,name:$("name").value,u:$("u").value,password:$("pw").value}:recover?{code:$("code").value,u:$("u").value,password:$("pw").value}:{u:$("u").value,password:$("pw").value})});
   const d=await r.json().catch(()=>({}));if(r.ok){location.replace("/office");return}$("err").textContent=d.error||"Sign-in failed.";}
  catch(err){$("err").textContent="Can't reach the server. Check your connection."}
  $("go").disabled=false;};

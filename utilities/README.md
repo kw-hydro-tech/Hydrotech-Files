@@ -45,6 +45,7 @@ The package pages in this repo keep running on GitHub Pages as before.
 ## Sign-in, users and saved jobs
 
 - **First visit:** the sign-in page asks for the setup code (`APP_PASSWORD`), then creates the first **admin** account.
+- **Forgot your password?** Users: an admin resets it in **Settings → Users**. Admins: on the sign-in page click **Forgot your password?**, enter the setup code (`APP_PASSWORD` in Railway → your service → Variables), your username and a new password. Keep `APP_PASSWORD` private; changing it in Railway changes the code.
 - **Choosing an office:** after signing in, everyone picks the office they're working for (Hydro-Tech Irrigation, Quality Irrigation, Pro Outdoor or Ecosystems). New jobs belong to that office and use its company settings; each office will get its own pricebook and packages. **Switch office** at the top changes it. People with access to only one office skip this step.
 - **Adding people:** an admin goes to **Settings → Users**, enters a name, username, temporary password, role and the offices they can work for, and gives that person their sign-in. Admins can also reset passwords, disable or remove users, and change roles.
 - **Roles:** *Users* design, save and open jobs. *Admins* can also manage users and change company settings.

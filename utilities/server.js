@@ -4,6 +4,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const PORT = process.env.PORT || 3000;
 const MAPS_KEY = process.env.GOOGLE_MAPS_KEY || "";
@@ -158,6 +159,13 @@ async function api(req, res, p, q, user) {
     if (p === "/api/login" && m === "POST") {
       const b = await readBody(req, 1e4);
       const u = store.login(b.u, b.password, clientIp(req)); setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
+    }
+    if (p === "/api/recover" && m === "POST") {
+      if (!APP_PASSWORD) return err(403, "There is no setup code. Set APP_PASSWORD in Railway first, then try again.");
+      const b = await readBody(req, 1e4);
+      const a = crypto.createHash("sha256").update(String(b.code || "")).digest(), c = crypto.createHash("sha256").update(APP_PASSWORD).digest();
+      const u = store.recoverAdmin(b.u, b.password, crypto.timingSafeEqual(a, c), clientIp(req));
+      setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
     }
     if (p === "/api/logout" && m === "POST") { setSession(req, res, null); return send(res, 200, { ok: true }); }
     if (!user) return err(401, "Please sign in.");
