@@ -10,9 +10,10 @@ async function loadAccount(){
  try{SETS=await apiFetch("api/settings");window.MK_SRV=SETS.markets||{}}catch(e){}
  // the open job must belong to the chosen office
  if(job.market!==OFFICE.id){if(job.sample||!unsaved())job=blankJob();else toast(`The open job is for ${(MARKETS[job.market]||{}).label||"another office"}. Save it, then click New job to start one for ${OFFICE.name}.`);save()}
- renderAccount();renderJob();renderChip();}
+ renderAccount();renderJob();renderWiz();renderChip();}
 const isAdmin=()=>!!ME&&ME.role==="admin";
-function renderAccount(){$("officeSwitch").hidden=!(ME&&OFFICES.length>1);if(ME&&window.OFFICE){$("j_market").disabled=true;$("j_market").title="Jobs use the office you signed in to. Use Switch office at the top to change it."}$("meChip").textContent=ME?ME.name:"";$("meChip").hidden=!ME;$("btnSave").title=ME?"Save this job so anyone in the office can reopen it":"Download the job file";renderSaved();}
+function renderAccount(){const sw=$("officeSwitch"),multi=!!(ME&&OFFICES.length>1);sw.classList.toggle("static",!multi);sw.title=multi?"Switch office":"";sw.tabIndex=multi?0:-1;$("marketWrap").hidden=!!(ME&&window.OFFICE);
+ $("meChip").innerHTML=ME?`<b>${esc(ME.name)}</b>${esc(ME.u)} · ${ME.role==="admin"?"Admin":"User"}`:"Settings for this browser";$("meInit").textContent=ME?ME.name.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase():"⚙";document.querySelectorAll(".needs-acct").forEach(x=>x.hidden=!ME);$("btnSave").title=ME?"Save this job so anyone in the office can reopen it":"Download the job file";renderSaved();}
 function renderSaved(){const el=$("savedChip");if(!el)return;if(!ME){el.textContent="";return}
  el.textContent=job.serverUpdated?`Saved ${new Date(job.serverUpdated).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`:(job.sample?"":"Not saved yet");}
 function jobSig(){const skip=new Set(["serverId","serverUpdated","savedTotal","_sig","mapCfg","auto","zoneTypes","activeZone"]);
@@ -30,10 +31,10 @@ async function saveJob(force){
   const body={job:Object.assign({},job,{_sig:undefined}),baseUpdated:job.serverUpdated||null,force:!!force};
   const d=job.serverId?await apiFetch(`api/jobs/${job.serverId}`,{method:"PUT",body}):await apiFetch("api/jobs",{method:"POST",body});
   job.serverId=d.meta.id;job.serverUpdated=d.meta.updated;job._sig=jobSig();save();renderSaved();toast("Job saved");}
- catch(e){if(e.status===409){const m=e.data.meta||{};b.disabled=false;b.textContent="Save job";
+ catch(e){if(e.status===409){const m=e.data.meta||{};b.disabled=false;b.textContent="Save";
    if(confirm(`${m.updatedByName||m.updatedBy||"Someone"} saved this job at ${new Date(m.updated).toLocaleString()} after you opened it.\n\nSave anyway and replace their version?`))return saveJob(true);return}
   toast(e.message||"Save failed")}
- b.disabled=false;b.textContent="Save job";}
+ b.disabled=false;b.textContent="Save";}
 
 /* --- open --- */
 let JOBS=[];
@@ -98,7 +99,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button")||e.targ
  else if(t.dataset.open)openJob(t.dataset.open);else if(t.dataset.del)delJob(t.dataset.del);
  else if(id==="setSave")saveSettings();else if(id==="setReset"){delete EDIT[setKey];renderSettings();toast("Reset to defaults. Click Save to keep it.")}
  else if(id==="setImport"){EDIT=localOver();renderSettings();toast("Loaded the settings saved in this browser. Click Save to share them.")}
- else if(id==="nuAdd")addUser();else if(id==="pwSave")changePw();else if(id==="btnLogout")logout();
+ else if(id==="nuAdd")addUser();else if(id==="pwSave")changePw();else if(id==="btnLogout"||id==="btnLogout2")logout();
  else if(t.dataset.reset){const pw=prompt(`New temporary password for ${t.dataset.reset} (at least 8 characters):`);if(pw)userPatch(t.dataset.reset,{password:pw},"Password reset. Give them the new password.")}
  else if(t.dataset.dis){const u=USERS.find(x=>x.u===t.dataset.dis);userPatch(u.u,{disabled:!u.disabled},u.disabled?"User enabled":"User disabled. They are signed out.")}
  else if(t.dataset.rm){if(confirm(`Remove ${t.dataset.rm}? They will no longer be able to sign in.`))apiFetch(`api/users/${encodeURIComponent(t.dataset.rm)}`,{method:"DELETE"}).then(()=>{toast("User removed");loadUsers()},er=>toast(er.message))}});

@@ -92,7 +92,7 @@ rep(".mm{position:fixed", `.dlgwrap{position:fixed;inset:0;z-index:60;background
 .mm{position:fixed`);
 // Mapper code, then load server settings at boot
 rep(`job=load()||sampleJob();`, src("mapper.js") + "\n" + src("account.js") + `\njob=load()||sampleJob();`);
-rep(`renderJob();renderChip();\n`, `renderJob();renderChip();loadCfg();loadAccount();\n`);
+rep(`renderJob();renderWiz();renderChip();\n`, `renderJob();renderWiz();renderChip();loadCfg();loadAccount();\n`);
 
 s = s.replace("__PB__", () => src("pb.json")).replace("__SAMPLE__", () => src("sample.json"));
 const page = `<!doctype html>

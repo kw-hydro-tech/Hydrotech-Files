@@ -27,14 +27,37 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 [hidden]{display:none!important}
 header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;
-  display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
-.brand{font-family:var(--f-display);font-weight:800;letter-spacing:.02em;font-size:17px;color:var(--brand);display:flex;align-items:center;gap:8px}
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:60px}
+.brand{font-family:var(--f-display);font-weight:800;letter-spacing:.01em;font-size:17px;color:var(--brand);display:flex;align-items:center;gap:7px;white-space:nowrap}
 .brand small{font-family:var(--f-body);font-weight:500;color:var(--muted);font-size:12px;letter-spacing:0}
-nav.steps{display:flex;gap:4px;flex-wrap:wrap}
-nav.steps button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 12px;border-radius:6px;font:600 13px var(--f-body);cursor:pointer}
-nav.steps button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+nav.steps{display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:9px;margin:0 auto}
+nav.steps button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:7px;font:600 13px var(--f-body);cursor:pointer;white-space:nowrap}
+nav.steps button i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;font-size:10px;font-weight:700}
+nav.steps button:hover{color:var(--ink)}
+nav.steps button[aria-selected="true"]{background:var(--panel);color:var(--brand);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+nav.steps button[aria-selected="true"] i{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.officebtn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;font:600 12px var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;max-width:260px}
+.officebtn span{overflow:hidden;text-overflow:ellipsis}
+a.officebtn:hover{border-color:var(--brand);color:var(--brand)}
+.officebtn.static{pointer-events:none}.officebtn.static svg{display:none}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.jobinfo{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;margin-right:4px;min-width:0;max-width:220px}
+.jobinfo b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.jobinfo span{font-size:12px;color:var(--muted);white-space:nowrap}
+#chipTotal{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}#savedChip:not(:empty)::before{content:" · "}
+.menu{position:relative}
+.menu > .btn,.avatar{display:inline-flex;align-items:center;gap:6px}
+.avatar{width:34px;height:34px;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--brand-soft);color:var(--brand);font:700 12px var(--f-body);cursor:pointer}
+.menu-pop{position:absolute;top:calc(100% + 6px);left:0;min-width:180px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:5px;z-index:30;display:flex;flex-direction:column}
+.menu-pop.right{left:auto;right:0}
+.menu-pop button,.menu-pop a{all:unset;display:block;padding:8px 10px;border-radius:6px;font:500 13px var(--f-body);color:var(--ink);cursor:pointer}
+.menu-pop button:hover,.menu-pop a:hover,.menu-pop button:focus-visible{background:var(--bg)}
+.menu-pop .mh{padding:8px 10px 9px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.menu-pop .mh b{display:block;color:var(--ink);font-size:13px}
+@media (max-width:1180px){nav.steps{order:5;margin:0;width:100%;justify-content:center}.hdr-right{margin-left:auto}}
+@media (max-width:640px){.jobinfo{display:none}.brand span{display:none}nav.steps{justify-content:space-between}nav.steps button{padding:6px 7px;gap:5px;font-size:12px}nav.steps button i{display:none}
+ .wsteps button{overflow:hidden}.wsteps li:not(:has(.cur)){flex:0 0 auto}.wsteps button:not(.cur) span{display:none}}
 .apps{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:8px}.apps .app{padding:5px 10px;border-radius:6px;font:600 12px var(--f-body);color:var(--muted);text-decoration:none}.apps .app.on{background:var(--brand-soft);color:var(--brand)}.apps a.app:hover{color:var(--brand)}
-.jobchip{margin-left:auto;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px;max-width:1500px;margin:0 auto}
 h2{font-family:var(--f-display);font-weight:700;font-size:20px;margin:0;text-wrap:balance}
 h3{font-family:var(--f-display);font-weight:700;font-size:14px;margin:0 0 8px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
@@ -63,20 +86,22 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .juris{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg);display:grid;gap:8px}
 .juris b{font-family:var(--f-display);font-size:16px}
 /* design step */
-.design{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.design{display:grid;grid-template-columns:228px minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media (max-width:1180px){.design{grid-template-columns:228px minmax(0,1fr)}.design .insp{grid-column:1/-1;position:static;max-height:none}}
+@media (max-width:760px){.design{grid-template-columns:1fr}.drail{position:static}.drail .rgb{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}}
 @media (max-width:900px){.design{grid-template-columns:1fr}}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .tool{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 9px;border-radius:6px;font:500 12px var(--f-body);cursor:pointer}
 .tool svg{width:18px;height:18px;flex:none}
 .tool[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:700}
 .toolsep{width:1px;background:var(--line);margin:0 2px}
-.cvwrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--canvas);height:min(72vh,780px);min-height:420px;touch-action:none}
+.cvwrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--canvas);height:calc(100vh - 110px);min-height:480px;touch-action:none}
 #cv{width:100%;height:100%;display:block;cursor:crosshair;user-select:none}
 #cv.select{cursor:default}
 .cvhud{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
 .cvhud .btn{padding:5px 9px;font-size:12px}
 .cvtip{position:absolute;right:10px;top:10px;max-width:60%;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;color:var(--muted)}
-.insp{display:flex;flex-direction:column;gap:12px}
+.insp{display:flex;flex-direction:column;gap:10px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;padding-bottom:4px}
 .zchips{display:flex;flex-wrap:wrap;gap:6px}
 .zchip{border:2px solid transparent;border-radius:6px;padding:4px 9px;font:700 12px var(--f-body);color:#fff;cursor:pointer}
 .zchip[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
@@ -100,51 +125,95 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
 .sample{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:8px 12px;font-size:13px}
 .chk{display:flex;gap:8px;align-items:center;font-size:13px}
 .chk input{width:auto}
+input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--brand)}
+/* Job & site click-through */
+.wiz{max-width:900px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.wsteps{display:flex;gap:4px;list-style:none;margin:0;padding:0;overflow-x:auto}
+.wsteps li{flex:1;min-width:0}
+.wsteps button{width:100%;display:flex;align-items:center;gap:8px;padding:10px 8px 8px;border:0;border-bottom:3px solid var(--line);background:none;color:var(--muted);font:600 13px var(--f-body);cursor:pointer;text-align:left;white-space:nowrap}
+.wsteps button i{font-style:normal;flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--muted);font-size:11px;font-weight:700}
+.wsteps button.done{color:var(--ink)}.wsteps button.done i{background:var(--ok);color:#fff}
+.wsteps button.cur{color:var(--brand);border-bottom-color:var(--brand)}.wsteps button.cur i{background:var(--brand);color:var(--brand-ink)}
+.wpane.sec{display:flex;flex-direction:column;gap:16px;padding:22px}
+.wpane h2{font-size:22px}
+.lead{margin:-10px 0 0;color:var(--muted);font-size:14px}
+.hint{margin:0;font-size:12px;color:var(--muted)}.hint a{color:var(--brand);font-weight:600}
+.wnav{display:flex;align-items:center;gap:12px}.wnav #wNext{margin-left:auto;min-width:150px;padding:10px 16px;font-size:14px}.wnav #wBack{padding:10px 16px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px;align-items:start}
+.wpane[data-pane="5"] .lead{margin:6px 0 0}
+.rcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.rcard.missing{border-color:var(--warn)}
+.rcard header{display:flex;justify-content:space-between;align-items:center}
+.rcard header h3{margin:0}.rcard header button{all:unset;cursor:pointer;color:var(--brand);font:600 12px var(--f-body)}
+.rcard dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.rcard dt{color:var(--muted)}.rcard dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.rcard dd.miss{color:var(--warn);font-weight:600}
+/* Design page */
+.drail{display:flex;flex-direction:column;gap:12px;position:sticky;top:76px}
+.drail .rgl{font:700 10px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 5px 2px}
+.drail .rgb{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.drail .tool{padding:6px 7px;font-size:12px;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drail .tool svg{width:16px;height:16px}
+.insp .sec{padding:14px 16px}
+.insp .sec > h3{cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;margin:0}
+.insp .sec > h3::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-3px 4px 0 0;transition:transform .15s}
+.insp .sec.closed > h3::after{transform:rotate(-45deg);margin-top:0}
+.insp .sec.closed > :not(h3){display:none!important}
+.insp .sec.stack{gap:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <header class="bar">
-  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Irrigation Utilities</span> <small>Install Designer · <span id="mkChip"></span> <a id="officeSwitch" href="office" hidden style="color:var(--brand);font-weight:600;margin-left:4px">Switch office</a></small></div>
+  <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Irrigation Utilities</span></div>
+  <a class="officebtn" id="officeSwitch" href="office" title="Switch office"><span id="mkChip"></span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
   <nav class="steps" role="tablist">
-    <button role="tab" data-tab="job" aria-selected="true">1 · Job &amp; site</button>
-    <button role="tab" data-tab="design" aria-selected="false">2 · Design</button>
-    <button role="tab" data-tab="est" aria-selected="false">3 · Estimate</button>
-    <button role="tab" data-tab="out" aria-selected="false">4 · Outputs</button>
+    <button role="tab" data-tab="job" aria-selected="true"><i>1</i>Job &amp; site</button>
+    <button role="tab" data-tab="design" aria-selected="false"><i>2</i>Design</button>
+    <button role="tab" data-tab="est" aria-selected="false"><i>3</i>Estimate</button>
+    <button role="tab" data-tab="out" aria-selected="false"><i>4</i>Outputs</button>
   </nav>
-  <div class="jobchip"><span id="chipName"></span><span id="chipTotal" class="pill"></span><span id="savedChip" class="muted" style="font-size:12px"></span>
-    <button class="btn" id="btnNew">New job</button>
-    <button class="btn" id="btnOpen">Open job…</button><input type="file" id="loadJob" accept=".json,application/json" hidden>
-    <button class="btn primary" id="btnSave">Save job</button>
-    <button class="btn" id="btnSettings" title="Company settings, users and your account"><span id="meChip" hidden></span> · Settings</button>
+  <div class="hdr-right">
+    <div class="jobinfo"><b id="chipName"></b><span><span id="chipTotal"></span><span id="savedChip"></span></span></div>
+    <button class="btn primary" id="btnSave">Save</button>
+    <div class="menu"><button class="btn" data-menu="jobMenu" aria-haspopup="true">Job<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <div class="menu-pop" id="jobMenu" hidden><button id="btnNew">New job</button><button id="btnOpen">Open job…</button></div></div>
+    <input type="file" id="loadJob" accept=".json,application/json" hidden>
+    <div class="menu"><button class="avatar" data-menu="userMenu" aria-haspopup="true" title="Account and settings"><span id="meInit">⚙</span></button>
+      <div class="menu-pop right" id="userMenu" hidden><div class="mh" id="meChip"></div><button id="btnSettings">Settings</button><button id="btnLogout2" class="needs-acct">Sign out</button></div></div>
   </div>
 </header>
 
 <main>
 <!-- STEP 1 -->
 <section id="tab-job" class="stack">
-  <div id="sampleNote" class="sample" hidden>Sample job loaded: 100 Sample Ct, priced from the package pricebook. Click <b>New job</b> to start a blank one.</div>
-  <div class="grid g2">
-    <div class="sec stack">
-      <label class="f">Market<select id="j_market"></select></label>
-      <h3>Customer</h3>
+  <div id="sampleNote" class="sample" hidden>Sample job loaded: 100 Sample Ct, priced from the package pricebook. Use <b>Job → New job</b> to start your own.</div>
+  <div class="wiz">
+    <ol class="wsteps" id="wsteps">
+      <li><button data-w="0"><i>1</i><span>Customer</span></button></li><li><button data-w="1"><i>2</i><span>Property</span></button></li><li><button data-w="2"><i>3</i><span>Permit &amp; backflow</span></button></li>
+      <li><button data-w="3"><i>4</i><span>Package</span></button></li><li><button data-w="4"><i>5</i><span>Schedule</span></button></li><li><button data-w="5"><i>✓</i><span>Review</span></button></li>
+    </ol>
+    <div class="sec wpane" data-pane="0">
+      <h2>Customer</h2><p class="lead">Who is this system for?</p>
+      <label class="f" id="marketWrap">Company<select id="j_market"></select></label>
       <div class="grid g2">
-        <label class="f">Customer name<input id="j_customer"></label>
-        <label class="f">Phone<input id="j_phone"></label>
-        <label class="f">Email<input id="j_email"></label>
-        <label class="f">Salesman<input id="j_salesman"></label>
+        <label class="f">Customer name<input id="j_customer" autocomplete="off"></label>
+        <label class="f">Phone<input id="j_phone" inputmode="tel" autocomplete="off"></label>
+        <label class="f">Email<input id="j_email" type="email" autocomplete="off"></label>
+        <label class="f">Salesman<input id="j_salesman" autocomplete="off"></label>
       </div>
-      <h3>Property</h3>
-      <label class="f">Street address<input id="j_street" placeholder="123 Main St"></label>
-      <div class="grid g3">
-        <label class="f">City / town<input id="j_city"></label>
-        <label class="f">State<input id="j_state" maxlength="2"></label>
-        <label class="f">ZIP<input id="j_zip" inputmode="numeric" maxlength="5"></label>
-      </div>
-      <div class="row"><a id="mapsLink" class="btn" target="_blank" rel="noopener">Open in Google Maps ↗</a>
-        <span class="muted" style="font-size:12px">Switch to satellite, take a screenshot, then add it as the background in step 2.</span></div>
     </div>
-    <div class="sec stack">
-      <h3>Backflow &amp; permit jurisdiction</h3>
+    <div class="sec wpane" data-pane="1" hidden>
+      <h2>Property</h2><p class="lead">The install address. The ZIP code finds the permit jurisdiction and water purveyor.</p>
+      <label class="f">Street address<input id="j_street" placeholder="123 Main St" autocomplete="off"></label>
+      <div class="grid g3">
+        <label class="f">City / town<input id="j_city" autocomplete="off"></label>
+        <label class="f">State<input id="j_state" maxlength="2" autocomplete="off"></label>
+        <label class="f">ZIP<input id="j_zip" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+      </div>
+      <p class="hint">You'll find the property on the satellite map in step 2, Design. <a id="mapsLink" target="_blank" rel="noopener">Check the address on Google Maps ↗</a></p>
+    </div>
+    <div class="sec wpane" data-pane="2" hidden>
+      <h2>Permit &amp; backflow</h2><p class="lead">Who issues the permit and who receives the backflow test.</p>
       <div class="juris" id="jurisBox"></div>
       <div class="grid g2">
         <label class="f">Permit jurisdiction<select id="j_juris"></select></label>
@@ -154,10 +223,8 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
         <label class="f">Permit #<input id="j_permitNo" placeholder="Add once issued"></label>
       </div>
     </div>
-  </div>
-  <div class="grid g2">
-    <div class="sec stack">
-      <h3>Package &amp; connection</h3>
+    <div class="sec wpane" data-pane="3" hidden>
+      <h2>Package &amp; connection</h2><p class="lead">The package tier, the water connection and how far the job is from the shop.</p>
       <div class="grid g2">
         <label class="f">Package<select id="j_tier"><option value="G">Gold: Pro-C controller</option><option value="P">Platinum: Hydrawise Wi-Fi</option><option value="D">Diamond: Hydrawise + master valve</option></select></label>
         <label class="f">Water connection<select id="j_conn">
@@ -165,11 +232,11 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
           <option value="IN-PVB34">Indoor tap, 3/4" PVB</option><option value="IN-PVB1">Indoor tap, 1" PVB</option><option value="IN-RPZ34">Indoor tap, 3/4" RPZ</option></select></label>
         <label class="f"><span id="driveLbl">Drive time from the shop</span><select id="j_drive">
           <option value="00-15">0–15 min</option><option value="16-30">16–30 min</option><option value="31-45">31–45 min</option><option value="46-60">46–60 min</option><option value="61-90">61–90 min</option><option value="91-120">91–120 min</option></select></label>
-        <label class="chk" id="wifiWrap"><input type="checkbox" id="j_wifi"> Upgrade Gold to Hydrawise Wi-Fi</label>
       </div>
+      <label class="chk" id="wifiWrap"><input type="checkbox" id="j_wifi"> Upgrade Gold to Hydrawise Wi-Fi</label>
     </div>
-    <div class="sec stack">
-      <h3>Schedule &amp; warranty</h3>
+    <div class="sec wpane" data-pane="4" hidden>
+      <h2>Schedule &amp; notes</h2><p class="lead">Dates, crew and anything the crew or proposal should mention.</p>
       <div class="grid g3">
         <label class="f">Proposal date<input type="date" id="j_date"></label>
         <label class="f">Install date<input type="date" id="j_installDate"></label>
@@ -177,16 +244,21 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
         <label class="f">Crew size<input type="number" min="1" id="j_crew"></label>
         <label class="f">Hours / day<input type="number" min="1" id="j_hpd"></label>
       </div>
-      <label class="f">Notes for the crew and proposal<textarea id="j_notes"></textarea></label>
+      <label class="f">Notes for the crew and proposal<textarea id="j_notes" rows="4"></textarea></label>
     </div>
+    <div class="wpane" data-pane="5" hidden>
+      <div class="sec"><h2>Review</h2><p class="lead" id="wLead">Check everything before you design the system.</p></div>
+      <div class="rgrid" id="wReview"></div>
+    </div>
+    <div class="wnav"><button class="btn" id="wBack">Back</button><span class="muted" id="wCount"></span><button class="btn primary" id="wNext">Next</button></div>
   </div>
 </section>
 
 <!-- STEP 2 -->
 <section id="tab-design" hidden>
   <div class="design">
+    <div class="drail" id="tools" aria-label="Drawing tools"></div>
     <div>
-      <div class="tools" id="tools"></div>
       <div class="cvwrap" id="cvwrap">
         <svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="cvtip" id="cvtip"></div>
@@ -376,7 +448,7 @@ const GROUP_ORDER=["Heads / Nozzles","Valves","Controller","Pipe / Fittings","Wi
 
 /* ---------- Symbols ---------- */
 const TOOLS=[
- {k:"select",label:"Select / move"},
+ {k:"select",label:"Select / move"},{sep:1},
  {k:"rotor",label:"Rotor",zoned:1},{k:"spray",label:"Spray + MP",zoned:1},{k:"shrub",label:"Shrub 12\"",zoned:1},{k:"valve",label:"Zone valve",zoned:1},
  {sep:1},
  {k:"poc",label:"POC"},{k:"backflow",label:"Backflow"},{k:"controller",label:"Controller"},{k:"rain",label:"Rain sensor"},{k:"master",label:"Master valve"},{k:"hosebib",label:"Hose bib"},
@@ -552,8 +624,9 @@ function renderCanvas(forExport){
  if(forExport)return h;
  svg.innerHTML=h;
 }
-function renderTools(){$("tools").innerHTML=TOOLS.map(t=>t.sep?`<span class="toolsep"></span>`:
- `<button class="tool" data-tool="${t.k}" aria-pressed="${tool===t.k}"><svg viewBox="-12 -12 24 24">${sym(t.k,0,0,t.zoned?zcol(job.activeZone):"#13232f",8)}</svg>${t.label}</button>`).join("");
+function renderTools(){const G=[[]],N=["","Heads & valves","Equipment","Lines","Site outlines"];TOOLS.forEach(t=>t.sep?G.push([]):G[G.length-1].push(t));
+ $("tools").innerHTML=G.map((g,i)=>`<div>${N[i]?`<div class="rgl">${N[i]}</div>`:""}<div class="rgb"${i?"":` style="grid-template-columns:1fr"`}>${g.map(t=>
+ `<button class="tool" data-tool="${t.k}" aria-pressed="${tool===t.k}" title="${t.label}"><svg viewBox="-12 -12 24 24">${sym(t.k,0,0,t.zoned?zcol(job.activeZone):"#13232f",8)}</svg>${t.label}</button>`).join("")}</div></div>`).join("");
  svg.classList.toggle("select",tool==="select");
  const tips={select:"Drag symbols to move them. Click a symbol or line to edit it. Drag empty space to pan; scroll to zoom.",scale:"Click two points a known distance apart, then enter the distance in feet.",
   mainline:"Click to add points. Double-click or Finish line to end.",drip:"Click to add points. Double-click or Finish line to end.",conduit:"Click to add points. Double-click or Finish line to end."};
@@ -1030,18 +1103,53 @@ function renderAuto(){
  ${I?`<div class="tscroll"><table class="t"><tr><th>Zone</th><th class="n">Heads</th><th class="n">GPM</th></tr>${I.zones.map(z=>`<tr><td><b style="color:${zcol(z.n)}">Z${z.n}</b> ${z.type==="rotor"?"rotors":"sprays"}</td><td class="n">${z.heads}</td><td class="n" style="${z.gpm>C.gpm?"color:var(--bad)":""}">${z.gpm}</td></tr>`).join("")}</table></div>
  <div style="font-size:12px" class="muted">Laterals ≈ ${I.latFt} ft · wire run to controller ≈ ${I.wireFt} ft · supply to backflow ≈ ${I.supFt} ft${I.remote?` · ${I.remote} remote valve site(s)`:""}. Bores added to the estimate: ${I.walk} sidewalk, ${I.drv10+I.drv20} driveway.</div>`:""}`;}
 
+/* ---------- Job & site click-through ---------- */
+let wStep=0;
+const selText=id=>{const e=$(id);return e&&e.selectedIndex>=0?e.options[e.selectedIndex].text:""};
+const dShow=d=>d?new Date(d+"T00:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"";
+function wDone(i){const J=jurisInfo();return[!!job.customer,!!(job.street&&job.zip),!!(J&&(!J.custom||job.jurisName)),!!(job.tier&&job.conn),!!job.date][i]}
+function renderWiz(){document.querySelectorAll(".wpane").forEach(p=>p.hidden=+p.dataset.pane!==wStep);
+ document.querySelectorAll("#wsteps button").forEach(b=>{const i=+b.dataset.w;b.classList.toggle("cur",i===wStep);b.classList.toggle("done",i!==wStep&&i<5&&wDone(i));b.setAttribute("aria-current",i===wStep?"step":"false")});
+ $("wBack").style.visibility=wStep?"visible":"hidden";$("wNext").textContent=wStep===4?"Review →":wStep===5?"Continue to Design →":"Next →";
+ $("wCount").textContent=wStep<5?`Step ${wStep+1} of 5`:"";if(wStep===5)renderReview();}
+function wGo(i){wStep=Math.max(0,Math.min(5,i));renderWiz();scrollTo(0,0);const f=document.querySelector(`.wpane[data-pane="${wStep}"] input:not([disabled]),.wpane[data-pane="${wStep}"] select:not([disabled])`);if(f&&wStep<5&&!f.value)f.focus({preventScroll:true})}
+function renderReview(){const J=jurisInfo(),E=compute(),v=(x,req)=>x?esc(x):req?null:"—";
+ const cards=[
+  ["Customer",0,[["Name",v(job.customer,1)],["Phone",v(job.phone)],["Email",v(job.email)],["Salesman",v(job.salesman)],["Company",esc(mk().name)]]],
+  ["Property",1,[["Address",v(job.street,1)],["City",v([job.city,job.state].filter(Boolean).join(", "))],["ZIP",v(job.zip,1)]]],
+  ["Permit & backflow",2,[["Jurisdiction",J?(J.custom&&!job.jurisName?null:esc(J.name)):null],...(J&&J.custom?[["Permit fee",+job.jurisFee>0?fmt$(+job.jurisFee):null]]:[]),["Water purveyor",v(job.purveyor)],["Permit #",v(job.permitNo)]]],
+  ["Package",3,[["Package",esc(selText("j_tier"))],["Connection",esc(selText("j_conn"))],["Drive time",esc(selText("j_drive"))],...(job.tier==="G"?[["Wi-Fi upgrade",job.wifi?"Yes":"No"]]:[])]],
+  ["Schedule",4,[["Proposal",v(dShow(job.date),1)],["Install",v(dShow(job.installDate))],["Warranty start",v(dShow(job.warrantyStart))],["Crew",job.crew?`${job.crew} × ${job.hpd||"?"} hr/day`:"—"],["Notes",v(job.notes)]]]];
+ let miss=0;$("wReview").innerHTML=cards.map(([t,i,rows])=>{const m=rows.filter(r=>r[1]===null).length;miss+=m;
+  return `<div class="rcard${m?" missing":""}"><header><h3>${t}</h3><button data-wgo="${i}">Edit</button></header><dl>${rows.map(([k,x])=>`<dt>${k}</dt><dd${x===null?' class="miss"':""}>${x===null?"Missing":x}</dd>`).join("")}</dl></div>`}).join("")
+  +`<div class="rcard"><header><h3>Estimate so far</h3></header><div style="font:800 22px var(--f-display)">${fmt$(E.total)}</div><div class="muted" style="font-size:12px">Package and connection pricing. It updates as you design the system in step 2.</div></div>`;
+ $("wLead").innerHTML=miss?`<b style="color:var(--warn)">${miss} item${miss>1?"s":""} missing.</b> You can design now and fill ${miss>1?"them":"it"} in later.`:"Everything is filled in. Next, design the system.";}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-w],[data-wgo]");if(g){wGo(+(g.dataset.w??g.dataset.wgo));return}
+ if(e.target.id==="wNext"){wStep<5?wGo(wStep+1):showTab("design")}else if(e.target.id==="wBack")wGo(wStep-1);});
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#tab-job"))setTimeout(renderWiz)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.closest(".wpane")){e.preventDefault();wGo(wStep+1)}});
+/* header menus */
+document.addEventListener("click",e=>{const t=e.target.closest("[data-menu]"),pops=document.querySelectorAll(".menu-pop");
+ if(t){const p=$(t.dataset.menu),open=p.hidden;pops.forEach(x=>x.hidden=true);p.hidden=!open;t.setAttribute("aria-expanded",open);return}
+ pops.forEach(x=>x.hidden=true)});
+/* collapsible panels on the Design page */
+function applyFold(){let F;try{F=JSON.parse(localStorage.getItem("iu-fold")||'["Drawing"]')}catch(e){F=[]}
+ document.querySelectorAll(".insp .sec").forEach(s=>{const h=s.querySelector(":scope > h3");if(h)s.classList.toggle("closed",F.includes(h.textContent.trim()))})}
+document.addEventListener("click",e=>{const h=e.target.closest(".insp .sec > h3");if(!h)return;const s=h.parentElement;s.classList.toggle("closed");
+ const F=[...document.querySelectorAll(".insp .sec.closed > h3")].map(x=>x.textContent.trim());localStorage.setItem("iu-fold",JSON.stringify(F))});
+
 /* ---------- Tabs & boot ---------- */
 function showTab(t){document.querySelectorAll("nav.steps button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
  ["job","design","est","out","settings"].forEach(x=>$("tab-"+x).hidden=x!==t);if(t==="settings")renderSettings();
- if(t==="design"){renderTools();changed();requestAnimationFrame(fit)}if(t==="est")renderEst();if(t==="out")renderOut();if(t==="job")renderJob();}
+ if(t==="design"){renderTools();changed();applyFold();requestAnimationFrame(fit)}if(t==="est")renderEst();if(t==="out")renderOut();if(t==="job"){renderJob();renderWiz()}scrollTo(0,0);}
 document.querySelector("nav.steps").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)});
 let confirmNew=false;
-$("btnNew").onclick=()=>{if(!confirmNew){confirmNew=true;$("btnNew").textContent="Click again to clear";setTimeout(()=>{confirmNew=false;$("btnNew").textContent="New job"},3000);return}
- confirmNew=false;$("btnNew").textContent="New job";job=blankJob();history=[];sel=null;save();showTab("job");renderChip();toast("Blank job started");};
+$("btnNew").onclick=()=>{if(!job.sample&&(typeof unsaved!=="function"||unsaved())&&!confirm("Start a new job? Changes to the open job that aren't saved will be lost."))return;
+ wStep=0;job=blankJob();history=[];sel=null;save();showTab("job");renderChip();toast("Blank job started");};
 $("loadJob").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);job=Object.assign(blankJob(),j);job.site=Object.assign(blankJob().site,j.site||{});save();showTab("job");renderChip();toast("Job opened")}catch(err){toast("That file is not a job file from this tool.")}});e.target.value="";};
 window.addEventListener("resize",()=>{if(!$("tab-design").hidden)fit()});
 job=load()||sampleJob();if(!job.areas)job.areas=job.sample?SAMPLE.areas:[];if(!job.laterals)job.laterals=[];if(job.sample&&!job.st)job.st={mode:"lump",soldPrice:7225,soldHours:50,membership:true};if(job.zip&&!job.juris){const Z=lookupZip(job.zip);if(Z){job.juris=Z.key;job.purveyor=Z.purv||JURIS[Z.key].purveyor}}job.site=Object.assign(blankJob().site,job.site||{});
-renderJob();renderChip();
+renderJob();renderWiz();renderChip();
 (async()=>{try{DL=window.claude?await window.claude.use("downloads"):null}catch(e){DL=null}
  $("dlNote").textContent=DL?"Each download asks you to confirm the save.":STANDALONE?"":"Downloads become available when this page is opened in claude.ai.";})();
 </script>
