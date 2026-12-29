@@ -1,7 +1,7 @@
 /* ---------- Accounts, shared settings and saved jobs (hosted site) ---------- */
 window.OFFICE=window.OFFICE||null;
 let ME=null,OFFICES=[],PERSIST=true,SETS={markets:{}},EDIT=null,setKey=null;
-async function apiFetch(url,opt={}){const o=Object.assign({},opt);if(o.body&&typeof o.body!=="string"){o.body=JSON.stringify(o.body);o.headers=Object.assign({"Content-Type":"application/json"},o.headers||{})}
+async function apiFetch(url,opt={}){const o=Object.assign({},opt);if(o.method&&o.method!=="GET"&&o.body==null)o.body={};if(o.body&&typeof o.body!=="string"){o.body=JSON.stringify(o.body);o.headers=Object.assign({"Content-Type":"application/json"},o.headers||{})}
  const r=await fetch(url,o);if(r.status===401&&!/\/api\/login/.test(url)){location.href="login";throw new Error("Please sign in.")}
  const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||`Request failed (${r.status})`);e.status=r.status;e.data=d;throw e}return d}
 async function loadAccount(){
@@ -20,6 +20,31 @@ function jobSig(){const skip=new Set(["serverId","serverUpdated","savedTotal","_
  const st=v=>Array.isArray(v)?"["+v.map(st).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+":"+st(v[k])).join(",")+"}":JSON.stringify(v);
  const s=st(Object.fromEntries(Object.entries(job).filter(([k])=>!skip.has(k))));let h=0;for(let i=0;i<s.length;i+=7)h=(h*31+s.charCodeAt(i))|0;return s.length+":"+h}
 const unsaved=()=>!job.sample&&jobSig()!==job._sig&&((job.items||[]).length||(job.areas||[]).length||job.customer||job.street);
+
+/* --- activity log (admins) --- */
+let AUD={kind:"signin",events:[],shown:200};
+const BAD=/Failed|Locked|disabled the account|deleted|removed|overwritten/i;
+async function loadAudit(){try{const d=await apiFetch("api/audit?kind="+AUD.kind);AUD.events=d.events;AUD.shown=200;
+ const us=[...new Map(d.events.filter(e=>e.u).map(e=>[e.u,e.name||e.u])).entries()].sort((a,b)=>a[1].localeCompare(b[1])),cur=$("auditUser").value;
+ $("auditUser").innerHTML=`<option value="">Everyone</option>`+us.map(([u,n])=>`<option value="${esc(u)}"${u===cur?" selected":""}>${esc(n)}${n!==u?" ("+esc(u)+")":""}</option>`).join("");renderAudit()}
+ catch(e){$("auditNote").textContent=e.message}}
+function auditRows(){const q=$("auditQ").value.trim().toLowerCase(),u=$("auditUser").value,days=+$("auditDays").value,fail=$("auditFail").checked,since=days?Date.now()-days*864e5:0;
+ return AUD.events.filter(e=>(!u||e.u===u)&&(!since||Date.parse(e.t)>=since)&&(!fail||BAD.test(e.action+" "+e.detail))&&(!q||[e.u,e.name,e.action,e.detail,e.ip].join(" ").toLowerCase().includes(q)))}
+function renderAudit(){document.querySelectorAll("[data-akind]").forEach(b=>b.setAttribute("aria-selected",b.dataset.akind===AUD.kind));
+ $("auditFailWrap").querySelector("input").nextSibling.textContent=AUD.kind==="signin"?" Failed only":" Deletions and overwrites only";
+ const R=auditRows(),S=R.slice(0,AUD.shown),si=AUD.kind==="signin";
+ const fails=si?R.filter(e=>/Failed|Locked/.test(e.action)).length:0;
+ $("auditNote").textContent=`${R.length} event${R.length===1?"":"s"}${si&&fails?` · ${fails} failed or locked`:""}. Times are shown in your time zone. The log keeps the most recent 20,000 events.`;
+ $("auditTable").innerHTML=`<thead><tr><th>When</th><th>Who</th><th>${si?"Event":"Change"}</th><th>Details</th>${si?"<th>IP address</th>":""}</tr></thead><tbody>`+
+  (S.map(e=>`<tr><td class="when" title="${esc(e.t)}">${new Date(e.t).toLocaleString([],{month:"short",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}</td><td>${esc(e.name||e.u||"—")}${e.name&&e.u?`<div class="muted" style="font-size:11px">${esc(e.u)}</div>`:""}</td>
+   <td><span class="apill${BAD.test(e.action+" "+e.detail)?" bad":e.action==="Signed in"?" ok":""}">${esc(e.action)}</span></td><td>${esc(e.detail)}</td>${si?`<td class="ip">${esc(e.ip)}</td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="muted" style="padding:14px">Nothing matches.</td></tr>`)+"</tbody>";
+ $("auditMore").hidden=R.length<=AUD.shown;$("auditMore").textContent=`Show more (${R.length-AUD.shown} more)`;}
+function auditCsv(){const R=auditRows(),q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ const csv=["Time (UTC),Username,Name,Action,Details,IP address",...R.map(e=>[e.t,e.u,e.name,e.action,e.detail,e.ip].map(q).join(","))].join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`${AUD.kind==="signin"?"Sign_in_log":"Change_log"}_${new Date().toISOString().slice(0,10)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+document.addEventListener("click",e=>{const k=e.target.closest("[data-akind]");if(k){AUD.kind=k.dataset.akind;$("auditFail").checked=false;loadAudit();return}
+ if(e.target.id==="auditRefresh")loadAudit();else if(e.target.id==="auditCsv")auditCsv();else if(e.target.id==="auditMore"){AUD.shown+=200;renderAudit()}});
+document.addEventListener("input",e=>{if(["auditQ","auditUser","auditDays","auditFail"].includes(e.target.id)){AUD.shown=200;renderAudit()}});
 
 /* --- save --- */
 async function saveJob(force){
@@ -71,7 +96,7 @@ function renderSettings(){
  $("setFields").innerHTML=MK_FIELDS.map(([f,l])=>`<label class="f">${l}<input id="set_${f}" value="${esc(o[f]||"")}"${canEdit?"":" disabled"}${f!=="short"&&!String(o[f]||"").trim()?' style="border-color:var(--warn)"':""}></label>`).join("");
  $("setSave").hidden=$("setReset").hidden=!canEdit;$("setNote").textContent=ME?(isAdmin()?"Shared by everyone who signs in. Used on the schematic, pick lists, requisition, summary and ServiceTitan import.":"Only admins can change these."):"Saved in this browser.";
  const lo=localOver();$("setImport").hidden=!(ME&&isAdmin()&&Object.keys(lo).length&&!Object.keys(SETS.markets||{}).length);
- $("usersSec").hidden=!(ME&&isAdmin());$("meSec").hidden=!ME;
+ $("usersSec").hidden=!(ME&&isAdmin());$("auditSec").hidden=!(ME&&isAdmin());if(ME&&isAdmin())loadAudit();$("meSec").hidden=!ME;
  if(ME){$("meLine").innerHTML=`Signed in as <b>${esc(ME.name)}</b> (${esc(ME.u)}) · ${ME.role==="admin"?"Admin":"User"}`;if(isAdmin())loadUsers()}}
 async function saveSettings(){if(!ME){localStorage.setItem(MK_LS,JSON.stringify(EDIT));toast("Company settings saved in this browser");renderJob();renderChip();return}
  try{SETS=await apiFetch("api/settings",{method:"PUT",body:{markets:EDIT}});window.MK_SRV=SETS.markets;EDIT=null;renderSettings();renderChip();toast("Company settings saved for everyone")}catch(e){toast(e.message)}}

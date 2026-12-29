@@ -40,6 +40,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #mapFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffb300;box-shadow:0 0 0 4000px rgba(0,0,0,.28);pointer-events:none;max-width:none;z-index:1000}
 #mapMsg{box-sizing:border-box;height:38px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:9px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 [hidden]{display:none!important}
+.seg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:6px;font:600 13px var(--f-body);color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--panel);color:var(--brand);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+table.alog th{position:sticky;top:0;background:var(--panel);z-index:1}
+table.alog td{font-size:13px;vertical-align:top}
+table.alog td.when{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+table.alog td.ip{white-space:nowrap;color:var(--muted);font:12px var(--f-mono)}
+.apill{display:inline-block;padding:1px 8px;border-radius:999px;font:600 12px var(--f-body);white-space:nowrap;background:var(--bg);border:1px solid var(--line)}
+.apill.bad{background:var(--warn-bg);color:var(--warn);border-color:transparent}.apill.ok{color:var(--ok);border-color:var(--ok)}
 header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;
   display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:60px}
@@ -433,6 +442,17 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--brand)}
       <label class="f">Role<select id="nu_role"><option value="user">User (sales)</option><option value="admin">Admin (users and settings)</option></select></label></div>
     <div class="f" style="font-size:13px"><span style="font-weight:600">Offices this user can work for</span><div id="nu_offs" style="margin-top:6px"></div></div>
     <div class="row"><button class="btn primary" id="nuAdd">Add user</button><span class="muted" style="font-size:12px">They sign in with this username and password, then can change the password under Settings.</span></div></div>
+  <div class="sec stack" id="auditSec" hidden>
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">Activity log</h3>
+      <div class="row" style="gap:6px"><div class="seg" role="tablist"><button data-akind="signin" aria-selected="true">Sign-ins</button><button data-akind="change" aria-selected="false">Changes</button></div>
+      <button class="btn" id="auditRefresh">Refresh</button><button class="btn" id="auditCsv">Download CSV</button></div></div>
+    <div class="row" style="gap:8px"><input id="auditQ" placeholder="Search name, action, details or IP address" style="flex:1;min-width:200px">
+      <select id="auditUser" style="width:auto"><option value="">Everyone</option></select>
+      <select id="auditDays" style="width:auto"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="0">All time</option></select>
+      <label class="chk" id="auditFailWrap"><input type="checkbox" id="auditFail"> Failed only</label></div>
+    <div class="muted" style="font-size:12px" id="auditNote"></div>
+    <div class="tscroll" style="max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:6px"><table class="t alog" id="auditTable"></table></div>
+    <div class="row"><button class="btn" id="auditMore" hidden>Show more</button></div></div>
   <div class="sec stack" id="meSec" hidden><h3>My account</h3><div id="meLine"></div>
     <div class="grid g3"><label class="f">Current password<input id="pw_cur" type="password" autocomplete="current-password"></label><label class="f">New password<input id="pw_new" type="password" autocomplete="new-password"></label><label class="f">Confirm new password<input id="pw_new2" type="password" autocomplete="new-password"></label></div>
     <div class="row"><button class="btn" id="pwSave">Change password</button><button class="btn" id="btnLogout">Sign out</button></div></div>
@@ -1455,7 +1475,7 @@ document.addEventListener("change",e=>{if(e.target.id==="mapSize")drawFrame();if
 /* ---------- Accounts, shared settings and saved jobs (hosted site) ---------- */
 window.OFFICE=window.OFFICE||null;
 let ME=null,OFFICES=[],PERSIST=true,SETS={markets:{}},EDIT=null,setKey=null;
-async function apiFetch(url,opt={}){const o=Object.assign({},opt);if(o.body&&typeof o.body!=="string"){o.body=JSON.stringify(o.body);o.headers=Object.assign({"Content-Type":"application/json"},o.headers||{})}
+async function apiFetch(url,opt={}){const o=Object.assign({},opt);if(o.method&&o.method!=="GET"&&o.body==null)o.body={};if(o.body&&typeof o.body!=="string"){o.body=JSON.stringify(o.body);o.headers=Object.assign({"Content-Type":"application/json"},o.headers||{})}
  const r=await fetch(url,o);if(r.status===401&&!/\/api\/login/.test(url)){location.href="login";throw new Error("Please sign in.")}
  const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||`Request failed (${r.status})`);e.status=r.status;e.data=d;throw e}return d}
 async function loadAccount(){
@@ -1474,6 +1494,31 @@ function jobSig(){const skip=new Set(["serverId","serverUpdated","savedTotal","_
  const st=v=>Array.isArray(v)?"["+v.map(st).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+":"+st(v[k])).join(",")+"}":JSON.stringify(v);
  const s=st(Object.fromEntries(Object.entries(job).filter(([k])=>!skip.has(k))));let h=0;for(let i=0;i<s.length;i+=7)h=(h*31+s.charCodeAt(i))|0;return s.length+":"+h}
 const unsaved=()=>!job.sample&&jobSig()!==job._sig&&((job.items||[]).length||(job.areas||[]).length||job.customer||job.street);
+
+/* --- activity log (admins) --- */
+let AUD={kind:"signin",events:[],shown:200};
+const BAD=/Failed|Locked|disabled the account|deleted|removed|overwritten/i;
+async function loadAudit(){try{const d=await apiFetch("api/audit?kind="+AUD.kind);AUD.events=d.events;AUD.shown=200;
+ const us=[...new Map(d.events.filter(e=>e.u).map(e=>[e.u,e.name||e.u])).entries()].sort((a,b)=>a[1].localeCompare(b[1])),cur=$("auditUser").value;
+ $("auditUser").innerHTML=`<option value="">Everyone</option>`+us.map(([u,n])=>`<option value="${esc(u)}"${u===cur?" selected":""}>${esc(n)}${n!==u?" ("+esc(u)+")":""}</option>`).join("");renderAudit()}
+ catch(e){$("auditNote").textContent=e.message}}
+function auditRows(){const q=$("auditQ").value.trim().toLowerCase(),u=$("auditUser").value,days=+$("auditDays").value,fail=$("auditFail").checked,since=days?Date.now()-days*864e5:0;
+ return AUD.events.filter(e=>(!u||e.u===u)&&(!since||Date.parse(e.t)>=since)&&(!fail||BAD.test(e.action+" "+e.detail))&&(!q||[e.u,e.name,e.action,e.detail,e.ip].join(" ").toLowerCase().includes(q)))}
+function renderAudit(){document.querySelectorAll("[data-akind]").forEach(b=>b.setAttribute("aria-selected",b.dataset.akind===AUD.kind));
+ $("auditFailWrap").querySelector("input").nextSibling.textContent=AUD.kind==="signin"?" Failed only":" Deletions and overwrites only";
+ const R=auditRows(),S=R.slice(0,AUD.shown),si=AUD.kind==="signin";
+ const fails=si?R.filter(e=>/Failed|Locked/.test(e.action)).length:0;
+ $("auditNote").textContent=`${R.length} event${R.length===1?"":"s"}${si&&fails?` · ${fails} failed or locked`:""}. Times are shown in your time zone. The log keeps the most recent 20,000 events.`;
+ $("auditTable").innerHTML=`<thead><tr><th>When</th><th>Who</th><th>${si?"Event":"Change"}</th><th>Details</th>${si?"<th>IP address</th>":""}</tr></thead><tbody>`+
+  (S.map(e=>`<tr><td class="when" title="${esc(e.t)}">${new Date(e.t).toLocaleString([],{month:"short",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}</td><td>${esc(e.name||e.u||"—")}${e.name&&e.u?`<div class="muted" style="font-size:11px">${esc(e.u)}</div>`:""}</td>
+   <td><span class="apill${BAD.test(e.action+" "+e.detail)?" bad":e.action==="Signed in"?" ok":""}">${esc(e.action)}</span></td><td>${esc(e.detail)}</td>${si?`<td class="ip">${esc(e.ip)}</td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="muted" style="padding:14px">Nothing matches.</td></tr>`)+"</tbody>";
+ $("auditMore").hidden=R.length<=AUD.shown;$("auditMore").textContent=`Show more (${R.length-AUD.shown} more)`;}
+function auditCsv(){const R=auditRows(),q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ const csv=["Time (UTC),Username,Name,Action,Details,IP address",...R.map(e=>[e.t,e.u,e.name,e.action,e.detail,e.ip].map(q).join(","))].join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`${AUD.kind==="signin"?"Sign_in_log":"Change_log"}_${new Date().toISOString().slice(0,10)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+document.addEventListener("click",e=>{const k=e.target.closest("[data-akind]");if(k){AUD.kind=k.dataset.akind;$("auditFail").checked=false;loadAudit();return}
+ if(e.target.id==="auditRefresh")loadAudit();else if(e.target.id==="auditCsv")auditCsv();else if(e.target.id==="auditMore"){AUD.shown+=200;renderAudit()}});
+document.addEventListener("input",e=>{if(["auditQ","auditUser","auditDays","auditFail"].includes(e.target.id)){AUD.shown=200;renderAudit()}});
 
 /* --- save --- */
 async function saveJob(force){
@@ -1525,7 +1570,7 @@ function renderSettings(){
  $("setFields").innerHTML=MK_FIELDS.map(([f,l])=>`<label class="f">${l}<input id="set_${f}" value="${esc(o[f]||"")}"${canEdit?"":" disabled"}${f!=="short"&&!String(o[f]||"").trim()?' style="border-color:var(--warn)"':""}></label>`).join("");
  $("setSave").hidden=$("setReset").hidden=!canEdit;$("setNote").textContent=ME?(isAdmin()?"Shared by everyone who signs in. Used on the schematic, pick lists, requisition, summary and ServiceTitan import.":"Only admins can change these."):"Saved in this browser.";
  const lo=localOver();$("setImport").hidden=!(ME&&isAdmin()&&Object.keys(lo).length&&!Object.keys(SETS.markets||{}).length);
- $("usersSec").hidden=!(ME&&isAdmin());$("meSec").hidden=!ME;
+ $("usersSec").hidden=!(ME&&isAdmin());$("auditSec").hidden=!(ME&&isAdmin());if(ME&&isAdmin())loadAudit();$("meSec").hidden=!ME;
  if(ME){$("meLine").innerHTML=`Signed in as <b>${esc(ME.name)}</b> (${esc(ME.u)}) · ${ME.role==="admin"?"Admin":"User"}`;if(isAdmin())loadUsers()}}
 async function saveSettings(){if(!ME){localStorage.setItem(MK_LS,JSON.stringify(EDIT));toast("Company settings saved in this browser");renderJob();renderChip();return}
  try{SETS=await apiFetch("api/settings",{method:"PUT",body:{markets:EDIT}});window.MK_SRV=SETS.markets;EDIT=null;renderSettings();renderChip();toast("Company settings saved for everyone")}catch(e){toast(e.message)}}

@@ -120,6 +120,25 @@ function recoverAdmin(u, password, codeOk, ip) {
   return user;
 }
 
+/* ---------- activity log (audit.jsonl, one event per line) ---------- */
+// kind "signin": sign-ins, failed attempts, sign-outs, password recovery, office choice.
+// kind "change": users, company settings and saved jobs. Keeps the newest 20,000 events.
+const AUDIT = path.join(DATA, "audit.jsonl"), AUDIT_MAX = 20000;
+let auditN = 0; try { auditN = fs.readFileSync(AUDIT, "utf8").split("\n").filter(Boolean).length; } catch (e) {}
+function audit(kind, action, actor, detail, ip) {
+  const ev = { t: new Date().toISOString(), kind, action, u: actor ? (actor.u || String(actor)) : "", name: actor && actor.name ? actor.name : "", detail: String(detail || "").slice(0, 500), ip: ip || "" };
+  try {
+    fs.appendFileSync(AUDIT, JSON.stringify(ev) + "\n"); auditN++;
+    if (auditN > AUDIT_MAX * 1.2) { const keep = fs.readFileSync(AUDIT, "utf8").split("\n").filter(Boolean).slice(-AUDIT_MAX); fs.writeFileSync(AUDIT, keep.join("\n") + "\n"); auditN = keep.length; }
+  } catch (e) { console.error("audit log write failed:", e.message); }
+}
+function readAudit(kind, limit = 2000) {
+  let lines = []; try { lines = fs.readFileSync(AUDIT, "utf8").split("\n").filter(Boolean); } catch (e) {}
+  const out = [];
+  for (let i = lines.length - 1; i >= 0 && out.length < limit; i--) { try { const ev = JSON.parse(lines[i]); if (!kind || ev.kind === kind) out.push(ev); } catch (e) {} }
+  return { events: out, total: lines.length };
+}
+
 /* ---------- shared settings ---------- */
 let settings = readJson("settings.json", { markets: {} });
 function getSettings() { return settings; }
@@ -166,6 +185,7 @@ function deleteJob(id, user) {
 }
 
 module.exports = {
+  audit, readAudit,
   recoverAdmin,
   PERSISTENT, needsSetup: () => users.length === 0, users: () => users.map(pub), createUser, updateUser, deleteUser, findUser, pub,
   offices, officesFor, setLastOffice, makeToken, userFromToken, login, getSettings, putSettings, listJobs, getJob, saveJob, deleteJob, DAYS,

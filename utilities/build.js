@@ -22,6 +22,16 @@ rep("[hidden]{", `.mm{position:fixed;inset:0;z-index:50;background:var(--panel);
 #mapFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffb300;box-shadow:0 0 0 4000px rgba(0,0,0,.28);pointer-events:none;max-width:none;z-index:1000}
 #mapMsg{box-sizing:border-box;height:38px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:9px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 [hidden]{`);
+rep(`[hidden]{display:none!important}`, `[hidden]{display:none!important}
+.seg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:6px;font:600 13px var(--f-body);color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--panel);color:var(--brand);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+table.alog th{position:sticky;top:0;background:var(--panel);z-index:1}
+table.alog td{font-size:13px;vertical-align:top}
+table.alog td.when{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+table.alog td.ip{white-space:nowrap;color:var(--muted);font:12px var(--f-mono)}
+.apill{display:inline-block;padding:1px 8px;border-radius:999px;font:600 12px var(--f-body);white-space:nowrap;background:var(--bg);border:1px solid var(--line)}
+.apill.bad{background:var(--warn-bg);color:var(--warn);border-color:transparent}.apill.ok{color:var(--ok);border-color:var(--ok)}`);
 
 // Site map panel at the top of the Design tab
 rep(`    <aside class="insp">\n`, `    <aside class="insp">
@@ -78,6 +88,17 @@ rep(`</section>\n</main>`, `</section>
       <label class="f">Role<select id="nu_role"><option value="user">User (sales)</option><option value="admin">Admin (users and settings)</option></select></label></div>
     <div class="f" style="font-size:13px"><span style="font-weight:600">Offices this user can work for</span><div id="nu_offs" style="margin-top:6px"></div></div>
     <div class="row"><button class="btn primary" id="nuAdd">Add user</button><span class="muted" style="font-size:12px">They sign in with this username and password, then can change the password under Settings.</span></div></div>
+  <div class="sec stack" id="auditSec" hidden>
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">Activity log</h3>
+      <div class="row" style="gap:6px"><div class="seg" role="tablist"><button data-akind="signin" aria-selected="true">Sign-ins</button><button data-akind="change" aria-selected="false">Changes</button></div>
+      <button class="btn" id="auditRefresh">Refresh</button><button class="btn" id="auditCsv">Download CSV</button></div></div>
+    <div class="row" style="gap:8px"><input id="auditQ" placeholder="Search name, action, details or IP address" style="flex:1;min-width:200px">
+      <select id="auditUser" style="width:auto"><option value="">Everyone</option></select>
+      <select id="auditDays" style="width:auto"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="0">All time</option></select>
+      <label class="chk" id="auditFailWrap"><input type="checkbox" id="auditFail"> Failed only</label></div>
+    <div class="muted" style="font-size:12px" id="auditNote"></div>
+    <div class="tscroll" style="max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:6px"><table class="t alog" id="auditTable"></table></div>
+    <div class="row"><button class="btn" id="auditMore" hidden>Show more</button></div></div>
   <div class="sec stack" id="meSec" hidden><h3>My account</h3><div id="meLine"></div>
     <div class="grid g3"><label class="f">Current password<input id="pw_cur" type="password" autocomplete="current-password"></label><label class="f">New password<input id="pw_new" type="password" autocomplete="new-password"></label><label class="f">Confirm new password<input id="pw_new2" type="password" autocomplete="new-password"></label></div>
     <div class="row"><button class="btn" id="pwSave">Change password</button><button class="btn" id="btnLogout">Sign out</button></div></div>

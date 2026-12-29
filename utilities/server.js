@@ -43,6 +43,8 @@ function setOffice(req, res, id) {
   const secure = (req.headers["x-forwarded-proto"] || "").includes("https") ? "; Secure" : "";
   res.setHeader("Set-Cookie", `${OFFICE_COOKIE}=${id || ""}; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=${id ? store.DAYS * 86400 : 0}`);
 }
+const uaShort = (ua) => { const b = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser"; const o = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : ""; return o ? `${b} on ${o}` : b; };
+const jobLabel = (m) => [m.customer, m.street, m.city].filter(Boolean).join(", ") + (m.market ? ` · ${(store.offices().find((o) => o.id === m.market) || { name: m.market }).name}` : "") + (m.total ? ` $${Number(m.total).toFixed(2)}` : "");
 function clientIp(req) { return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim(); }
 function readBody(req, limit = 12e6) {
   return new Promise((ok, bad) => {
@@ -145,6 +147,7 @@ async function api(req, res, p, q, user) {
   if (write && !sameSite(req)) return send(res, 403, { error: "Bad request origin." });
   const err = (code, msg) => send(res, code, { error: msg });
   const admin = user && user.role === "admin";
+  const ip = clientIp(req), log = (kind, action, who, detail) => store.audit(kind, action, who, detail, ip);
   try {
     // --- sign-in (no session needed) ---
     if (p === "/api/setup" && m === "GET") return send(res, 200, { needsSetup: store.needsSetup(), codeRequired: true, codeConfigured: !!APP_PASSWORD });
@@ -154,20 +157,22 @@ async function api(req, res, p, q, user) {
       const b = await readBody(req);
       if (b.code !== APP_PASSWORD) return err(403, "The setup code is not right.");
       store.createUser({ u: b.u, name: b.name, role: "admin", password: b.password }, null);
-      const u = store.findUser(b.u); u.lastLogin = new Date().toISOString(); setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
+      const u = store.findUser(b.u); u.lastLogin = new Date().toISOString(); log("signin", "Setup", u, "Created the first admin account"); log("change", "User added", u, `${u.name} (${u.u}), admin, during first-time setup`); setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
     }
     if (p === "/api/login" && m === "POST") {
       const b = await readBody(req, 1e4);
-      const u = store.login(b.u, b.password, clientIp(req)); setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
+      let u; try { u = store.login(b.u, b.password, ip); } catch (e) { const f = store.findUser(b.u || ""); log("signin", /Too many/.test(e.message) ? "Locked out" : "Failed sign-in", f || String(b.u || "").slice(0, 60), f ? (f.disabled ? "Account is disabled" : "Wrong password") : "Unknown username"); throw e; }
+      log("signin", "Signed in", u, req.headers["user-agent"] ? uaShort(req.headers["user-agent"]) : ""); setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
     }
     if (p === "/api/recover" && m === "POST") {
       if (!APP_PASSWORD) return err(403, "There is no setup code. Set APP_PASSWORD in Railway first, then try again.");
       const b = await readBody(req, 1e4);
       const a = crypto.createHash("sha256").update(String(b.code || "")).digest(), c = crypto.createHash("sha256").update(APP_PASSWORD).digest();
-      const u = store.recoverAdmin(b.u, b.password, crypto.timingSafeEqual(a, c), clientIp(req));
+      let u; try { u = store.recoverAdmin(b.u, b.password, crypto.timingSafeEqual(a, c), ip); } catch (e) { log("signin", "Failed password reset", String(b.u || "").slice(0, 60), e.message); throw e; }
+      log("signin", "Password reset with setup code", u, ""); log("change", "Password reset", u, "Reset with the setup code on the sign-in page");
       setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
     }
-    if (p === "/api/logout" && m === "POST") { setSession(req, res, null); return send(res, 200, { ok: true }); }
+    if (p === "/api/logout" && m === "POST") { if (user) log("signin", "Signed out", user, ""); setSession(req, res, null); return send(res, 200, { ok: true }); }
     if (!user) return err(401, "Please sign in.");
 
     // --- signed in ---
@@ -176,7 +181,7 @@ async function api(req, res, p, q, user) {
     if (p === "/api/office" && m === "POST") {
       const b = await readBody(req, 1e3); const o = store.officesFor(user).find((x) => x.id === b.id);
       if (!o) return err(403, "You don't have access to that office.");
-      setOffice(req, res, o.id); store.setLastOffice(user, o.id); return send(res, 200, { office: o });
+      setOffice(req, res, o.id); store.setLastOffice(user, o.id); log("signin", "Chose office", user, o.name); return send(res, 200, { office: o });
     }
     if (p === "/api/config") return send(res, 200, { mapsKey: MAPS_KEY, esriKey: ESRI_KEY, parcels: !!REGRID_TOKEN });
     if (p === "/api/naip") return await naip(q, res);
@@ -184,24 +189,29 @@ async function api(req, res, p, q, user) {
     if (p === "/api/parcel") return await parcel(q, res);
 
     if (p === "/api/settings" && m === "GET") return send(res, 200, store.getSettings());
-    if (p === "/api/settings" && m === "PUT") { if (!admin) return err(403, "Only admins can change settings."); return send(res, 200, store.putSettings(await readBody(req, 2e5), user.u)); }
+    if (p === "/api/settings" && m === "PUT") { if (!admin) return err(403, "Only admins can change settings."); const before = JSON.parse(JSON.stringify(store.getSettings().markets || {})); const out = store.putSettings(await readBody(req, 2e5), user.u);
+      const diff = []; for (const k of new Set([...Object.keys(before), ...Object.keys(out.markets)])) { const a = before[k] || {}, c = out.markets[k] || {}; const f = [...new Set([...Object.keys(a), ...Object.keys(c)])].filter((x) => (a[x] || "") !== (c[x] || "")); if (f.length) diff.push(`${(store.offices().find((o) => o.id === k) || { name: k }).name}: ${f.map((x) => `${x} "${a[x] || ""}" → "${c[x] || ""}"`).join(", ")}`); }
+      if (diff.length) log("change", "Company settings", user, diff.join("; ")); return send(res, 200, out); }
 
     if (p === "/api/users" && m === "GET") { if (!admin) return err(403, "Only admins can see users."); return send(res, 200, { users: store.users() }); }
-    if (p === "/api/users" && m === "POST") { if (!admin) return err(403, "Only admins can add users."); return send(res, 200, { user: store.createUser(await readBody(req, 1e4), user.u) }); }
+    if (p === "/api/users" && m === "POST") { if (!admin) return err(403, "Only admins can add users."); const nu = store.createUser(await readBody(req, 1e4), user.u); log("change", "User added", user, `${nu.name} (${nu.u}), ${nu.role}${nu.offices.length ? ", offices: " + nu.offices.join(", ") : ", all offices"}`); return send(res, 200, { user: nu }); }
     const um = p.match(/^\/api\/users\/([^/]+)$/);
-    if (um && m === "PATCH") { const out = store.updateUser(decodeURIComponent(um[1]), await readBody(req, 1e4), user); if (out.u === user.u) setSession(req, res, store.findUser(user.u)); return send(res, 200, { user: out }); }
-    if (um && m === "DELETE") { if (!admin) return err(403, "Only admins can remove users."); store.deleteUser(decodeURIComponent(um[1]), user); return send(res, 200, { ok: true }); }
+    if (um && m === "PATCH") { const b = await readBody(req, 1e4), target = decodeURIComponent(um[1]), out = store.updateUser(target, b, user), self = out.u === user.u;
+      const what = []; if (b.password != null) what.push(self ? "changed their own password" : "reset the password"); if (b.role != null) what.push("role → " + out.role); if (b.disabled != null) what.push(out.disabled ? "disabled the account" : "enabled the account"); if (b.offices != null) what.push("offices → " + (out.offices.length ? out.offices.join(", ") : "all")); if (b.name != null) what.push("name → " + out.name);
+      if (what.length) log("change", b.password != null && self ? "Password changed" : "User updated", user, `${out.name} (${out.u}): ${what.join(", ")}`); if (out.u === user.u) setSession(req, res, store.findUser(user.u)); return send(res, 200, { user: out }); }
+    if (um && m === "DELETE") { if (!admin) return err(403, "Only admins can remove users."); const gone = store.findUser(decodeURIComponent(um[1])); store.deleteUser(decodeURIComponent(um[1]), user); log("change", "User removed", user, gone ? `${gone.name} (${gone.u})` : um[1]); return send(res, 200, { ok: true }); }
 
+    if (p === "/api/audit" && m === "GET") { if (!admin) return err(403, "Only admins can see the activity log."); const k = q.get("kind"); return send(res, 200, store.readAudit(k === "signin" || k === "change" ? k : null, 5000)); }
     if (p === "/api/jobs" && m === "GET") return send(res, 200, { jobs: store.listJobs() });
-    if (p === "/api/jobs" && m === "POST") { const b = await readBody(req); return send(res, 200, { meta: store.saveJob(null, b.job, user) }); }
+    if (p === "/api/jobs" && m === "POST") { const b = await readBody(req); const meta = store.saveJob(null, b.job, user); log("change", "Job saved (new)", user, jobLabel(meta)); return send(res, 200, { meta }); }
     const jm = p.match(/^\/api\/jobs\/([a-z0-9]+)$/);
     if (jm && m === "GET") { const d = store.getJob(jm[1]); return d ? send(res, 200, d) : err(404, "That job was not found."); }
     if (jm && m === "PUT") {
       const b = await readBody(req);
-      try { return send(res, 200, { meta: store.saveJob(jm[1], b.job, user, b.baseUpdated, b.force) }); }
+      try { const meta = store.saveJob(jm[1], b.job, user, b.baseUpdated, b.force); log("change", b.force ? "Job overwritten" : "Job saved", user, jobLabel(meta) + (b.force ? " (overwrote a newer save)" : "")); return send(res, 200, { meta }); }
       catch (e) { if (e.code === 409) return send(res, 409, { error: "conflict", meta: e.meta }); throw e; }
     }
-    if (jm && m === "DELETE") { store.deleteJob(jm[1], user); return send(res, 200, { ok: true }); }
+    if (jm && m === "DELETE") { const jmeta = store.listJobs().find((x) => x.id === jm[1]); store.deleteJob(jm[1], user); log("change", "Job deleted", user, jmeta ? jobLabel(jmeta) : jm[1]); return send(res, 200, { ok: true }); }
     return err(404, "not found");
   } catch (e) {
     if (e.name === "AbortError" || e.message === "fetch failed") return err(502, "upstream timed out");
