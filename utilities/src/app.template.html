@@ -113,7 +113,54 @@ table.t select{padding:3px 5px;font-size:12px}
 .tscroll{overflow-x:auto}
 .totals{display:grid;grid-template-columns:1fr auto;gap:4px 18px;font-variant-numeric:tabular-nums;max-width:380px;margin-left:auto}
 .totals .big{font-family:var(--f-display);font-weight:800;font-size:20px}
-.est{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.est{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.estside{position:sticky;top:76px}
+.sech{display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap}.sech h2{font-size:18px}.sech .muted{font-size:13px}
+.estats{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat b{font:800 22px var(--f-display);font-variant-numeric:tabular-nums}
+.stat small{font-size:12px;color:var(--muted)}
+.stat.main{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}.stat.main span,.stat.main small{color:inherit;opacity:.85}.stat.main b{font-size:28px}
+@media (max-width:900px){.estats{grid-template-columns:repeat(2,1fr)}.stat.main{grid-column:1/-1}.estside{position:static}}
+table.et td{padding:8px 6px;vertical-align:middle}
+table.et td.code{font:11px var(--f-mono);color:var(--muted);white-space:nowrap}
+table.et td.hz{color:var(--muted)}
+.ctag{margin-left:8px;font:600 10px var(--f-body);color:var(--brand);background:var(--brand-soft);padding:1px 7px;border-radius:999px}
+.togs{display:flex;flex-wrap:wrap;gap:8px}
+.tog{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font:500 13px var(--f-body);cursor:pointer;background:var(--panel)}
+.tog:has(input:checked){border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:600}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px;align-items:start}
+.qh{font:700 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 0 4px}
+.qf{display:grid;grid-template-columns:1fr 76px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.qf input{padding:5px 8px;text-align:right}
+.qf:has(input:not(:placeholder-shown)) span{font-weight:600}
+/* review sheet */
+.rv{display:flex;flex-direction:column;gap:12px}
+.rhero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 22px}
+.rk{font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rwho h2{font-size:24px;margin:2px 0}
+.raddr{color:var(--muted);font-size:14px}
+.rtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.rtags span{font:600 12px var(--f-body);padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.rtot{text-align:right;display:flex;flex-direction:column}
+.rtot span{font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rtot b{font:800 30px var(--f-display);font-variant-numeric:tabular-nums;color:var(--brand)}
+.rtot small{color:var(--muted);font-size:12px}
+.rstat{border-radius:8px;padding:10px 14px;font-size:14px;font-weight:600}
+.rstat.ok{background:#e8f5ec;color:var(--ok)}.rstat.bad{background:var(--warn-bg);color:var(--warn)}
+.rsheet{display:grid;grid-template-columns:1fr 1fr;padding:0;overflow:hidden}
+.rsec{padding:16px 22px;border-bottom:1px solid var(--line)}
+.rsec:nth-child(odd){border-right:1px solid var(--line)}
+.rsec:nth-last-child(-n+2){border-bottom:0}
+.rsec header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rsec h3{margin:0}.rsec header button{all:unset;cursor:pointer;color:var(--brand);font:600 13px var(--f-body)}
+.rsec dl{margin:0;display:grid;grid-template-columns:130px 1fr;gap:7px 12px;font-size:14px}
+.rsec dt{color:var(--muted)}.rsec dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.rsec dd.none{color:var(--muted);font-weight:400}
+.rsec dd.miss{color:var(--warn);font-weight:600}
+.rsec p{font-size:14px;white-space:pre-wrap;margin:0}.rsec p.none{color:var(--muted)}
+@media (max-width:700px){.rsheet{grid-template-columns:1fr}.rsec:nth-child(odd){border-right:0}.rsec:nth-last-child(2){border-bottom:1px solid var(--line)}.rtot{text-align:left}.rsec dl{grid-template-columns:110px 1fr}}
 @media (max-width:900px){.est{grid-template-columns:1fr}}
 .outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .out{display:flex;flex-direction:column;gap:8px}
@@ -246,9 +293,13 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--brand)}
       </div>
       <label class="f">Notes for the crew and proposal<textarea id="j_notes" rows="4"></textarea></label>
     </div>
-    <div class="wpane" data-pane="5" hidden>
-      <div class="sec"><h2>Review</h2><p class="lead" id="wLead">Check everything before you design the system.</p></div>
-      <div class="rgrid" id="wReview"></div>
+    <div class="wpane rv" data-pane="5" hidden>
+      <div class="sec rhero">
+        <div class="rwho"><span class="rk">Review</span><h2 id="rvName"></h2><div class="raddr" id="rvAddr"></div><div class="rtags" id="rvTags"></div></div>
+        <div class="rtot"><span>Estimate so far</span><b id="rvTotal"></b><small>Updates as you design the system</small></div>
+      </div>
+      <div id="rvStatus"></div>
+      <div class="sec rsheet" id="wReview"></div>
     </div>
     <div class="wnav"><button class="btn" id="wBack">Back</button><span class="muted" id="wCount"></span><button class="btn primary" id="wNext">Next</button></div>
   </div>
@@ -297,47 +348,37 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--brand)}
 
 <!-- STEP 3 -->
 <section id="tab-est" hidden>
+  <div class="estats" id="estStats"></div>
   <div class="est">
-    <div class="sec stack">
-      <div class="row" style="justify-content:space-between"><h2>Estimate</h2><span class="muted" id="estMeta"></span></div>
-      <div class="tscroll"><table class="t" id="estTable"></table></div>
-      <div class="totals" id="totals"></div>
-    </div>
     <div class="stack">
       <div class="sec stack">
-        <h3>Site conditions</h3>
-        <div class="grid g2">
-          <label class="chk"><input type="checkbox" id="s_meticulous"> Meticulous property</label>
-          <label class="chk"><input type="checkbox" id="s_roots"> Heavy roots</label>
-          <label class="chk"><input type="checkbox" id="s_rocky"> Rocky soil</label>
-          <label class="chk"><input type="checkbox" id="s_sandy"> Sandy soil credit</label>
-        </div>
-        <div class="grid g2">
-          <label class="f">Driveway bores ≤10 ft<input type="number" min="0" id="s_drv10"></label>
-          <label class="f">Driveway bores 10–20 ft<input type="number" min="0" id="s_drv20"></label>
-          <label class="f">Sidewalk bores<input type="number" min="0" id="s_walk"></label>
-          <label class="f">Paver walk bores<input type="number" min="0" id="s_paver"></label>
-          <label class="f">Driveway cuts<input type="number" min="0" id="s_drvcut"></label>
-          <label class="f">Hand digging (ft)<input type="number" min="0" id="s_handdig"></label>
-          <label class="f">Private utility crossings<input type="number" min="0" id="s_util"></label>
-          <label class="f">Extra copper (ft)<input type="number" min="0" id="s_copper"></label>
-          <label class="f">Extra PEX/CPVC (ft)<input type="number" min="0" id="s_pex"></label>
-          <label class="f">Additional water taps<input type="number" min="0" id="s_tap"></label>
-        </div>
-        <label class="chk"><input type="checkbox" id="s_hardship"> Plumbing hardship</label>
+        <div class="sech"><h2>Line items</h2><span class="muted" id="estMeta"></span></div>
+        <div class="tscroll"><table class="t et" id="estTable"></table></div>
+        <div class="totals" id="totals"></div>
       </div>
       <div class="sec stack">
-        <h3>ServiceTitan estimate import</h3>
+        <div class="sech"><h2>Site conditions &amp; adders</h2><span class="muted">Anything entered here is added to the line items.</span></div>
+        <div class="togs"><label class="tog"><input type="checkbox" id="s_meticulous">Meticulous property</label><label class="tog"><input type="checkbox" id="s_roots">Heavy roots</label><label class="tog"><input type="checkbox" id="s_rocky">Rocky soil</label><label class="tog"><input type="checkbox" id="s_sandy">Sandy soil credit</label><label class="tog"><input type="checkbox" id="s_hardship">Plumbing hardship</label></div>
+        <div class="qgrid">
+          <div><div class="qh">Bores &amp; cuts</div><label class="qf"><span>Driveway bores ≤10 ft</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_drv10"></label><label class="qf"><span>Driveway bores 10–20 ft</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_drv20"></label><label class="qf"><span>Sidewalk bores</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_walk"></label><label class="qf"><span>Paver walk bores</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_paver"></label><label class="qf"><span>Driveway cuts</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_drvcut"></label></div>
+          <div><div class="qh">Digging &amp; crossings</div><label class="qf"><span>Hand digging (ft)</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_handdig"></label><label class="qf"><span>Private utility crossings</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_util"></label></div>
+          <div><div class="qh">Plumbing</div><label class="qf"><span>Extra copper (ft)</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_copper"></label><label class="qf"><span>Extra PEX/CPVC (ft)</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_pex"></label><label class="qf"><span>Additional water taps</span><input type="number" min="0" inputmode="numeric" placeholder="0" id="s_tap"></label></div>
+        </div>
+      </div>
+    </div>
+    <div class="stack estside">
+      <div class="sec stack">
+        <h3>ServiceTitan pricing</h3>
         <div id="stBox" class="stack"></div>
       </div>
       <div class="sec stack">
         <h3>Discounts &amp; extras</h3>
-        <div class="grid g2">
-          <label class="f">Promotion / rebate ($)<input type="number" min="0" id="s_promo"></label>
-          <label class="f">Sales discount ($)<input type="number" min="0" id="s_discount"></label>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+          <label class="f">Promotion / rebate ($)<input type="number" min="0" placeholder="0" id="s_promo"></label>
+          <label class="f">Sales discount ($)<input type="number" min="0" placeholder="0" id="s_discount"></label>
         </div>
-        <div id="customBox" class="stack"></div>
-        <button class="btn" id="addCustom">Add custom line</button>
+        <div id="customBox" class="stack" style="gap:8px"></div>
+        <button class="btn" id="addCustom">+ Custom line</button>
       </div>
     </div>
   </div>
@@ -364,12 +405,12 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--brand)}
 const PB=__PB__;
 const SAMPLE=__SAMPLE__;
 const MARKETS={
- htic:{label:"Hydro-Tech Irrigation",name:"Hydro-Tech Irrigation",short:"Hydro-Tech",state:"VA",addr:"45610 Woodland Road Suite 100, Sterling, VA 20166",phone:"(703) 263-2266",web:"WWW.HTIVA.COM",bu:"HTO - IRR INS",inv:"Elmwood - Main",shop:"Sterling",thanksCode:"HTIVA",thanksId:"117981608",thanksDesc:"Thank you for choosing Hydro-Tech"},
- quality:{label:"Quality Irrigation",name:"Quality Irrigation",short:"Quality Irrigation",state:"NE",addr:"15010 A Circle, Omaha, NE 68144",phone:"(402) 672-9297",web:"WWW.QUALITY-IRRIGATION.COM",bu:"",inv:"",shop:"Omaha",thanksCode:"",thanksId:"",thanksDesc:""},
- pro:{label:"Pro Outdoor",name:"Pro Outdoor",short:"Pro Outdoor",state:"MO",addr:"304 TCW Ct, Lake St Louis, MO 63367",phone:"(636) 695-7804",web:"WWW.PROOUTDOOR.COM",bu:"",inv:"",shop:"Lake St Louis",thanksCode:"",thanksId:"",thanksDesc:""},
- eco:{label:"Ecosystems Total Outdoor Solutions",name:"Ecosystems Total Outdoor Solutions",short:"Ecosystems",state:"NJ",addr:"900 NJ-33, Freehold, NJ 07728",phone:"",web:"WWW.ECOSYSTEMSNJ.COM",bu:"",inv:"",shop:"Freehold",thanksCode:"",thanksId:"",thanksDesc:""}};
+ htic:{label:"Hydro-Tech Irrigation",name:"Hydro-Tech Irrigation",short:"Hydro-Tech",state:"VA",addr:"45610 Woodland Road Suite 100, Sterling, VA 20166",phone:"(703) 263-2266",web:"WWW.HTIVA.COM",bu:"HTO - IRR INS",inv:"Elmwood - Main",shop:"Sterling"},
+ quality:{label:"Quality Irrigation",name:"Quality Irrigation",short:"Quality Irrigation",state:"NE",addr:"15010 A Circle, Omaha, NE 68144",phone:"(402) 672-9297",web:"WWW.QUALITY-IRRIGATION.COM",bu:"",inv:"",shop:"Omaha"},
+ pro:{label:"Pro Outdoor",name:"Pro Outdoor",short:"Pro Outdoor",state:"MO",addr:"304 TCW Ct, Lake St Louis, MO 63367",phone:"(636) 695-7804",web:"WWW.PROOUTDOOR.COM",bu:"",inv:"",shop:"Lake St Louis"},
+ eco:{label:"Ecosystems Total Outdoor Solutions",name:"Ecosystems Total Outdoor Solutions",short:"Ecosystems",state:"NJ",addr:"900 NJ-33, Freehold, NJ 07728",phone:"",web:"WWW.ECOSYSTEMSNJ.COM",bu:"",inv:"",shop:"Freehold"}};
 const MK_FIELDS=[["name","Company name"],["short","Short name (used in sentences)"],["phone","Phone"],["addr","Office address"],["web","Website"],["shop","Shop / drive-time origin"],
- ["bu","ServiceTitan business unit"],["inv","Inventory location"],["thanksCode","Thank-you line code"],["thanksId","Thank-you line Sku.Id"],["thanksDesc","Thank-you line description"]];
+ ["bu","ServiceTitan business unit"],["inv","Inventory location"]];
 const MK_LS="install-designer-markets";
 function mkOver(){if(window.MK_SRV)return window.MK_SRV;try{return JSON.parse(localStorage.getItem(MK_LS)||"{}")}catch(e){return{}}}
 function mk(){const k=MARKETS[job.market]?job.market:"htic",o=mkOver()[k]||{},m=Object.assign({},MARKETS[k],o);
@@ -736,10 +777,12 @@ document.addEventListener("change",e=>{if(e.target.matches("select[id^='j_'],inp
 function renderEst(skipCustom){
  const E=compute();
  $("estTable").innerHTML=`<tr><th>Item</th><th>Code</th><th class="n">Qty</th><th class="n">Unit</th><th class="n">Total</th><th class="n">Hrs</th></tr>`+
-  E.lines.map(l=>`<tr><td>${esc(l.name)}</td><td class="mono">${esc(l.code)}</td><td class="n">${l.qty}</td><td class="n">${fmt$(l.price)}</td><td class="n">${fmt$(l.total)}</td><td class="n">${(l.qty*l.hours).toFixed(1)}</td></tr>`).join("");
- $("totals").innerHTML=`<span>Package subtotal</span><span>${fmt$(E.sub)}</span>${E.disc?`<span>Sales discount</span><span>-${fmt$(E.disc).slice(1)}</span>`:""}${E.adj?`<span>Adjustment to sold price</span><span>${fmt$(E.adj)}</span>`:""}<span class="big">Total</span><span class="big">${fmt$(E.total)}</span><span class="muted">Deposit (50%, on acceptance)</span><span class="muted">${fmt$(E.deposit)}</span><span class="muted">Balance (50%, on completion)</span><span class="muted">${fmt$(E.total-E.deposit)}</span>`;
+  E.lines.map(l=>{const h=l.qty*l.hours,c=l.code==="CUSTOM";return`<tr><td>${esc(l.name)}${c?'<span class="ctag">Custom</span>':""}</td><td class="code">${c?"":esc(l.code)}</td><td class="n">${l.qty}</td><td class="n">${fmt$(l.price)}</td><td class="n"><b>${fmt$(l.total)}</b></td><td class="n${h?"":" hz"}">${h?h.toFixed(1):"–"}</td></tr>`}).join("");
+ $("estStats").innerHTML=`<div class="stat main"><span>Total</span><b>${fmt$(E.total)}</b><small>Deposit ${fmt$(E.deposit)} · balance ${fmt$(E.total-E.deposit)}</small></div>`+
+  [["Zones",E.nz],["Heads",E.heads],["Man-hours",E.hours],["Install days",E.days,`${job.crew||"?"}-person crew`]].map(([k,v,sub])=>`<div class="stat"><span>${k}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`).join("");
+ $("totals").innerHTML=`<span>Package subtotal</span><span>${fmt$(E.sub)}</span>${E.disc?`<span>Sales discount</span><span>-${fmt$(E.disc).slice(1)}</span>`:""}${E.adj?`<span>Adjustment to sold price</span><span>${fmt$(E.adj)}</span>`:""}<span class="big">Total</span><span class="big">${fmt$(E.total)}</span>`;
  renderSt();
- $("estMeta").textContent=`${E.nz} zones · ${E.heads} heads · ${E.hours} man-hrs · ${E.days} day${E.days>1?"s":""} at ${job.crew}-person crew`;
+ $("estMeta").textContent=`${E.lines.length} lines · priced from the ${esc(mk().short||"")} package pricebook`;
  if(!skipCustom)$("customBox").innerHTML=job.custom.map((c,i)=>`<div class="grid" style="grid-template-columns:1fr 70px 90px auto;gap:6px;align-items:end"><label class="f">Custom item<input id="c_n${i}" data-cust="${i}" data-f="name" value="${esc(c.name)}"></label><label class="f">Qty<input id="c_q${i}" type="number" data-cust="${i}" data-f="qty" value="${c.qty}"></label><label class="f">Price<input id="c_p${i}" type="number" data-cust="${i}" data-f="price" value="${c.price}"></label><button class="btn" data-delcust="${i}" aria-label="Remove custom line">✕</button></div>`).join("");
 }
 $("addCustom").onclick=()=>{job.custom.push({name:"",qty:1,price:0});save();renderEst();};
@@ -861,7 +904,7 @@ const pdfs={
   return d.output("arraybuffer");}
 };
 /* ---------- ServiceTitan estimate import ---------- */
-const ST_FIXED={"HTIVA":{id:117981608,d:"Thank you for choosing Hydro-Tech"},"SP-RESINSTALL":{id:261279,d:"Irrigation Installation for Residential Houses"},
+const ST_FIXED={"SP-RESINSTALL":{id:261279,d:"Irrigation Installation for Residential Houses"},
  "Permitting":{id:79984038,d:"Permitting",l:"Permitting"},"Install - Core Membership":{id:107227822,d:"Core Membership Purchased with New Irrigation Installation<br>Includes<br>- Activation<br>- Fall Winterization<div>Discounted Per Sales Rep</div>"},
  "SP-BTC":{id:260071,d:"Backflow Test per Contract - No Charge",h:0.15},"Pre Walk Thru":{id:84734340,d:"Pre Walk Thru",h:1},"Post Walk Thru":{id:84721949,d:"Post Walk Thru",h:1}};
 const ST_LABELS=[[250,"Base Irrigation"],[251,"Sleeving"],[252,"Backflow Preventer"],[253,"Water Service"],[255,"Misc"],[257,"Permitting"],[467,"Retainage"],[119986,"Change Order"],[119988,"Deduct"],[79984750,"Subcontractor"],[79984751,"Material"],[79984752,"Labor"],[-1,"Taxes"],[-2,"Shipping"],[-3,"Accounting system adjustment"],[-4,"Restocking Fee"]];
@@ -869,13 +912,11 @@ const SKU_LS="htic-st-sku-map";
 function skuMap(){try{return JSON.parse(localStorage.getItem(SKU_LS)||"{}")}catch(e){return{}}}
 function stCfg(){job.st=Object.assign({mode:"lump",soldPrice:0,membership:true},job.st||{});return job.st}
 function stRows(E){const C=stCfg(),M=skuMap(),rows=[],missing=[];const crewHrs=+C.soldHours||(+job.crew||5)*E.days*(+job.hpd||10);
- const thanks=hrs=>{const m=mk();rows.push({sku:/^\d+$/.test(String(m.thanksId))?+m.thanksId:"",code:m.thanksCode,desc:m.thanksDesc,qty:1,price:0,cost:0,label:"",hrs});if(!m.thanksId)missing.push("thank-you line ID ("+m.label+")")};
  const fx=(code,qty,price,hrs,label)=>{const f=ST_FIXED[code];rows.push({sku:f.id,code,desc:f.d,qty,price,cost:0,label:label??f.l??"",hrs:hrs??f.h??0})};
  if(C.mode==="lump"){
-  thanks(crewHrs);fx("SP-RESINSTALL",1,Math.round(E.total*100)/100,0);fx("Permitting",1,0,0);
+  fx("SP-RESINSTALL",1,Math.round(E.total*100)/100,crewHrs);fx("Permitting",1,0,0);
   if(C.membership)fx("Install - Core Membership",1,0,0);fx("SP-BTC",1,0);fx("Pre Walk Thru",1,0);fx("Post Walk Thru",1,0);
  }else{
-  thanks(0);
   E.lines.forEach(l=>{if(l.code==="CUSTOM"){missing.push("custom: "+l.name);rows.push({sku:"",code:"",desc:l.name,qty:l.qty,price:l.price,cost:0,label:"Misc",hrs:0});return}
    const id=M[l.code];if(!id)missing.push(l.code);const s=PB.svc[l.code]||{};rows.push({sku:id||"",code:l.code,desc:(s.d||l.name).replace(/\n/g,"<br>"),qty:l.qty,price:Math.round(l.price*100)/100,cost:0,label:s.l||"",hrs:Math.round(l.qty*l.hours*100)/100})});
   if(E.adj)rows.push({sku:M["PKG-PROMO"]||"",code:"PKG-PROMO",desc:"Adjustment to sold price",qty:1,price:E.adj,cost:0,label:"Deduct",hrs:0});
@@ -895,9 +936,9 @@ function buildStImport(){
 function renderSt(){const C=stCfg(),E=compute(),r=stRows(E),M=skuMap(),n=Object.keys(M).length;
  $("stBox").innerHTML=`<label class="f">Import format<select id="st_mode"><option value="lump"${C.mode==="lump"?" selected":""}>Current: one install line (SP-RESINSTALL)</option><option value="pkg"${C.mode==="pkg"?" selected":""}>Packages: one line per pricebook item</option></select></label>
  <div class="grid g2"><label class="f">Sold price ($)<input type="number" min="0" step="0.01" id="st_soldPrice" value="${C.soldPrice||""}" placeholder="${E.calc.toFixed(2)}"></label>
- <label class="f">Sold hours (thank-you line)<input type="number" min="0" id="st_soldHours" value="${C.soldHours||""}" placeholder="${(+job.crew||5)*E.days*(+job.hpd||10)}"></label>
+ <label class="f">Sold hours<input type="number" min="0" id="st_soldHours" value="${C.soldHours||""}" placeholder="${(+job.crew||5)*E.days*(+job.hpd||10)}"></label>
  <label class="chk" style="align-self:end"><input type="checkbox" id="st_membership" ${C.membership?"checked":""}> Core membership included</label></div>
- <div class="muted" style="font-size:12px">${C.mode==="lump"?`Matches today's estimates: ${esc(mk().thanksCode||"thank-you line")} with ${+C.soldHours||(+job.crew||5)*E.days*(+job.hpd||10)} sold hours, SP-RESINSTALL at ${fmt$(E.total)}, Permitting, membership, backflow test per contract and the walk-thrus.`
+ <div class="muted" style="font-size:12px">${C.mode==="lump"?`SP-RESINSTALL at ${fmt$(E.total)} with ${+C.soldHours||(+job.crew||5)*E.days*(+job.hpd||10)} sold hours, then Permitting, membership, backflow test per contract and the walk-thrus.`
   :`${r.rows.length} lines. ${r.missing.length?`<b style="color:var(--bad)">${r.missing.length} without a ServiceTitan ID</b>: the import will reject them until the package items exist in your pricebook.`:"Every line has a ServiceTitan ID."}`}</div>
  ${C.mode==="pkg"?`<div class="row"><label class="btn" for="skuFile" style="cursor:pointer">Upload pricebook export…</label><span class="muted" style="font-size:12px">${n?`${n} ServiceTitan IDs loaded`:"No IDs loaded yet"}</span></div>`:""}
  <input type="file" id="skuFile" accept=".xlsx,.xls,.csv" hidden>`;}
@@ -1113,17 +1154,21 @@ function renderWiz(){document.querySelectorAll(".wpane").forEach(p=>p.hidden=+p.
  $("wBack").style.visibility=wStep?"visible":"hidden";$("wNext").textContent=wStep===4?"Review →":wStep===5?"Continue to Design →":"Next →";
  $("wCount").textContent=wStep<5?`Step ${wStep+1} of 5`:"";if(wStep===5)renderReview();}
 function wGo(i){wStep=Math.max(0,Math.min(5,i));renderWiz();scrollTo(0,0);const f=document.querySelector(`.wpane[data-pane="${wStep}"] input:not([disabled]),.wpane[data-pane="${wStep}"] select:not([disabled])`);if(f&&wStep<5&&!f.value)f.focus({preventScroll:true})}
-function renderReview(){const J=jurisInfo(),E=compute(),v=(x,req)=>x?esc(x):req?null:"—";
- const cards=[
-  ["Customer",0,[["Name",v(job.customer,1)],["Phone",v(job.phone)],["Email",v(job.email)],["Salesman",v(job.salesman)],["Company",esc(mk().name)]]],
-  ["Property",1,[["Address",v(job.street,1)],["City",v([job.city,job.state].filter(Boolean).join(", "))],["ZIP",v(job.zip,1)]]],
-  ["Permit & backflow",2,[["Jurisdiction",J?(J.custom&&!job.jurisName?null:esc(J.name)):null],...(J&&J.custom?[["Permit fee",+job.jurisFee>0?fmt$(+job.jurisFee):null]]:[]),["Water purveyor",v(job.purveyor)],["Permit #",v(job.permitNo)]]],
-  ["Package",3,[["Package",esc(selText("j_tier"))],["Connection",esc(selText("j_conn"))],["Drive time",esc(selText("j_drive"))],...(job.tier==="G"?[["Wi-Fi upgrade",job.wifi?"Yes":"No"]]:[])]],
-  ["Schedule",4,[["Proposal",v(dShow(job.date),1)],["Install",v(dShow(job.installDate))],["Warranty start",v(dShow(job.warrantyStart))],["Crew",job.crew?`${job.crew} × ${job.hpd||"?"} hr/day`:"—"],["Notes",v(job.notes)]]]];
- let miss=0;$("wReview").innerHTML=cards.map(([t,i,rows])=>{const m=rows.filter(r=>r[1]===null).length;miss+=m;
-  return `<div class="rcard${m?" missing":""}"><header><h3>${t}</h3><button data-wgo="${i}">Edit</button></header><dl>${rows.map(([k,x])=>`<dt>${k}</dt><dd${x===null?' class="miss"':""}>${x===null?"Missing":x}</dd>`).join("")}</dl></div>`}).join("")
-  +`<div class="rcard"><header><h3>Estimate so far</h3></header><div style="font:800 22px var(--f-display)">${fmt$(E.total)}</div><div class="muted" style="font-size:12px">Package and connection pricing. It updates as you design the system in step 2.</div></div>`;
- $("wLead").innerHTML=miss?`<b style="color:var(--warn)">${miss} item${miss>1?"s":""} missing.</b> You can design now and fill ${miss>1?"them":"it"} in later.`:"Everything is filled in. Next, design the system.";}
+function renderReview(){const J=jurisInfo(),E=compute();let miss=0;
+ const row=(k,x,req)=>{if(x==null||x==="")return req?(miss++,`<dt>${k}</dt><dd class="miss">Missing</dd>`):`<dt>${k}</dt><dd class="none">Not entered</dd>`;return`<dt>${k}</dt><dd>${esc(x)}</dd>`};
+ const sec=(t,i,body)=>`<section class="rsec"><header><h3>${t}</h3><button data-wgo="${i}">Edit</button></header>${body}</section>`;
+ const city=[job.city,[job.state,job.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+ $("rvName").textContent=job.customer||"No customer name";$("rvAddr").textContent=[job.street,city].filter(Boolean).join(", ")||"No address yet";
+ $("rvTags").innerHTML=[selText("j_tier").split(":")[0]+" package",mk().short||mk().name,J&&J.name].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("");
+ $("rvTotal").textContent=fmt$(E.total);
+ $("wReview").innerHTML=
+  sec("Customer",0,`<dl>${row("Name",job.customer,1)}${row("Phone",job.phone)}${row("Email",job.email)}${row("Salesman",job.salesman)}</dl>`)+
+  sec("Property",1,`<dl>${row("Street",job.street,1)}${row("City",[job.city,job.state].filter(Boolean).join(", "))}${row("ZIP",job.zip,1)}</dl>`)+
+  sec("Permit & backflow",2,`<dl>${row("Jurisdiction",J&&!(J.custom&&!job.jurisName)?J.name:"",1)}${J&&J.custom?row("Permit fee",+job.jurisFee>0?fmt$(+job.jurisFee):"",1):""}${row("Water purveyor",job.purveyor)}${row("Permit #",job.permitNo)}</dl>`)+
+  sec("Package",3,`<dl>${row("Package",selText("j_tier"))}${row("Connection",selText("j_conn"))}${row("Drive time",selText("j_drive"))}${job.tier==="G"?row("Wi-Fi upgrade",job.wifi?"Yes":"No"):""}</dl>`)+
+  sec("Schedule",4,`<dl>${row("Proposal",dShow(job.date),1)}${row("Install",dShow(job.installDate))}${row("Warranty start",dShow(job.warrantyStart))}${row("Crew",job.crew?`${job.crew} people × ${job.hpd||"?"} hr/day`:"")}</dl>`)+
+  sec("Notes",4,job.notes?`<p>${esc(job.notes)}</p>`:`<p class="none">No notes for the crew or proposal.</p>`);
+ $("rvStatus").innerHTML=miss?`<div class="rstat bad">${miss} required item${miss>1?"s are":" is"} missing (marked below). You can still design now and fill ${miss>1?"them":"it"} in later.</div>`:`<div class="rstat ok">✓ Everything required is filled in. Next, design the system.</div>`;}
 document.addEventListener("click",e=>{const g=e.target.closest("[data-w],[data-wgo]");if(g){wGo(+(g.dataset.w??g.dataset.wgo));return}
  if(e.target.id==="wNext"){wStep<5?wGo(wStep+1):showTab("design")}else if(e.target.id==="wBack")wGo(wStep-1);});
 document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#tab-job"))setTimeout(renderWiz)});

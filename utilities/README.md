@@ -49,7 +49,7 @@ The package pages in this repo keep running on GitHub Pages as before.
 - **Adding people:** an admin goes to **Settings → Users**, enters a name, username, temporary password, role and the offices they can work for, and gives that person their sign-in. Admins can also reset passwords, disable or remove users, and change roles.
 - **Roles:** *Users* design, save and open jobs. *Admins* can also manage users and change company settings.
 - **Changing your password:** under **Settings → My account**.
-- **Company settings** (name, phone, address, ServiceTitan business unit, inventory location, thank-you line) are in **Settings** and shared by everyone. Only admins can change them.
+- **Company settings** (name, phone, address, ServiceTitan business unit, inventory location) are in **Settings** and shared by everyone. Only admins can change them.
 - **Save job** stores the job on the server; **Open job…** lists the saved jobs for the current office (tick *All offices* to see every office); opening another office's job offers to switch to that office. Ctrl+S (Cmd+S) also saves. If two people save the same job, the second is warned before replacing the first one's changes. Only the person who created a job, or an admin, can delete it.
 - Sign-ins last 30 days. Disabling a user or changing a password signs that person out everywhere.
 
