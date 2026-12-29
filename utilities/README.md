@@ -24,6 +24,7 @@ If there's no property line source, the salesman traces the lot with the **Prope
 | `src/app.template.html` | The designer (layout engine, pricing, outputs). |
 | `src/mapper.js` | Map picker and automatic outlining. |
 | `src/account.js` | Settings page, users, Save job and Open job. |
+| `src/system.js` | Engineering checks: hydraulics, coverage, wiring, water budget, materials and job cost, design check, customer quote. |
 | `src/pb.json`, `src/sample.json` | Embedded pricebook and sample job. |
 | `build.js` | Puts the pieces from `src/` together into `public/index.html`. |
 
@@ -69,6 +70,30 @@ The free tier includes a monthly allowance of map tiles and address searches tha
 Saved schematics show the outlines, heads and pipe on a white background, with no aerial photo. Automatic detection still reads the public-domain USDA NAIP photos, never the Esri or Google imagery.
 
 **Google instead (optional):** set `GOOGLE_MAPS_KEY` and leave `ESRI_API_KEY` blank. The key needs three APIs turned on: Maps JavaScript API, Geocoding API and Maps Static API. Restrict it to your site's address. If both keys are set, Esri is used.
+
+## System report (Design page)
+
+Each change to the drawing re-runs the engineering checks. The **System check** panel on the right shows a score out of 100 with a letter grade and the top problems. **Open the full report** scrolls to the report under the drawing, which has these tabs:
+
+- **Design check.** Pass, warning or problem for completeness, hydraulics, coverage, wiring and water use, with a score for each area.
+- **Zones & pressure.** Flow, pressure at the valve, and the pressure range at the heads for each zone. Click a zone to see a chart of pressure along the pipe to its farthest head, and where the pressure goes (meter, copper, backflow, mainline, valve, laterals).
+- **Pipes.** Every lateral section with its size, length, flow, water speed, friction loss and pressure at the end. Also water hammer on the mainline and drip flushing flow.
+- **Coverage.** Uniformity (DU and CU), dry spots, overspray and water into beds, for each zone and overall. The **Coverage** button under the drawing paints it on the lawn.
+- **Wiring.** Wire run and voltage at each solenoid, the wire size needed, cable and connectors. Auto layout draws a wire route; you can also draw one with the **Wire route** tool.
+- **Water budget.** Monthly water use and cost for April to October, plus a peak-season schedule with run times and cycle-and-soak.
+- **Materials.** Quantities and unit costs including pipe by size, fittings, wire and connectors, plus job cost and margin. The same list appears on the Estimate page.
+
+**Pressures** under the drawing labels each head with its pressure and each pipe with its size. **Print report** prints all the tabs.
+
+Lateral pipe is sized automatically: the smallest size that keeps water speed at or under 5 ft/s, then larger on the path to the weakest head until every head has enough pressure and rotors vary 20% or less. If the pressure at the valve is already too low, the check says so instead of oversizing pipe.
+
+**Design parameters** (right panel) holds the site numbers: static pressure (assumed 60 psi until you tick *Measured on site*), meter size, copper and mainline size, rise to the highest head, soil, turf type and the water price.
+
+Assumptions: Hazen-Williams friction (C 150 for PVC Class 200, 130 for copper) plus 10% for fittings; typical published losses for meters, Wilkins PVB/RPZ and the Hunter PGV; PGP Ultra and PRS40 heads at 40 psi minimum; PGV solenoids at 0.35 A inrush, 0.20 A holding, 20 V minimum; typical reference ET and rainfall for VA, NE, MO and NJ. These give sound design numbers, but they are not a substitute for a pressure reading on site.
+
+**Customer quote.** Outputs has a *Customer quote* PDF: the system, its designed performance, water use, price, deposit and balance, signature lines and the layout. Internal numbers such as the score and pressure readings aren't on it.
+
+**Material costs.** Admins set unit costs for each office in Settings → Material costs. Blank boxes use the defaults. Changes are written to the activity log.
 
 ## Limits to know
 

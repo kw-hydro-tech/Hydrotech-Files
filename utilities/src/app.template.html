@@ -670,7 +670,7 @@ function renderTools(){const G=[[]],N=["","Heads & valves","Equipment","Lines","
  `<button class="tool" data-tool="${t.k}" aria-pressed="${tool===t.k}" title="${t.label}"><svg viewBox="-12 -12 24 24">${sym(t.k,0,0,t.zoned?zcol(job.activeZone):"#13232f",8)}</svg>${t.label}</button>`).join("")}</div></div>`).join("");
  svg.classList.toggle("select",tool==="select");
  const tips={select:"Drag symbols to move them. Click a symbol or line to edit it. Drag empty space to pan; scroll to zoom.",scale:"Click two points a known distance apart, then enter the distance in feet.",
-  mainline:"Click to add points. Double-click or Finish line to end.",drip:"Click to add points. Double-click or Finish line to end.",conduit:"Click to add points. Double-click or Finish line to end."};
+  mainline:"Click to add points. Double-click or Finish line to end.",drip:"Click to add points. Double-click or Finish line to end.",conduit:"Click to add points. Double-click or Finish line to end.",wire:"Click from the controller toward the valves. Double-click or Finish line to end."};
  Object.keys(AREA).forEach(k=>tips[k]=`Click around the ${AREA[k].label.toLowerCase()} outline. Double-click or Finish shape to close it.`);
  const t=TOOLS.find(t=>t.k===tool);$("cvtip").textContent=tips[tool]||`Click to place: ${t.label}${t.zoned?` · zone ${job.activeZone}`:""}`;
  $("finishLine").hidden=!draft;$("finishLine").textContent=draft&&AREA[draft.type]?"Finish shape":"Finish line";}

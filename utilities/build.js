@@ -88,6 +88,10 @@ rep(`</section>\n</main>`, `</section>
       <label class="f">Role<select id="nu_role"><option value="user">User (sales)</option><option value="admin">Admin (users and settings)</option></select></label></div>
     <div class="f" style="font-size:13px"><span style="font-weight:600">Offices this user can work for</span><div id="nu_offs" style="margin-top:6px"></div></div>
     <div class="row"><button class="btn primary" id="nuAdd">Add user</button><span class="muted" style="font-size:12px">They sign in with this username and password, then can change the password under Settings.</span></div></div>
+  <div class="sec stack" id="costSec" hidden><h3>Material costs · <span id="costOffice"></span></h3>
+    <div class="muted" style="font-size:12px">Unit costs for the materials list and job cost on the Estimate page, for the office you're signed in to. Leave a box blank to use the default. Only admins can change them.</div>
+    <div class="tscroll" style="max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:6px"><table class="t" id="costTable"></table></div>
+    <div class="row"><button class="btn primary" id="costSave">Save material costs</button></div></div>
   <div class="sec stack" id="auditSec" hidden>
     <div class="row" style="justify-content:space-between"><h3 style="margin:0">Activity log</h3>
       <div class="row" style="gap:6px"><div class="seg" role="tablist"><button data-akind="signin" aria-selected="true">Sign-ins</button><button data-akind="change" aria-selected="false">Changes</button></div>
@@ -112,7 +116,43 @@ rep(".mm{position:fixed", `.dlgwrap{position:fixed;inset:0;z-index:60;background
 .dlg-b{overflow:auto;padding:4px 16px 16px}
 .mm{position:fixed`);
 // Mapper code, then load server settings at boot
-rep(`job=load()||sampleJob();`, src("mapper.js") + "\n" + src("account.js") + `\njob=load()||sampleJob();`);
+rep(`.chk input{width:auto}`, `.chk input{width:auto}
+/* system report */
+.syshead{display:flex;align-items:center;gap:12px}.syshead.big{gap:18px}
+.scbars{display:grid;gap:5px;font-size:12px}.scbars div{display:grid;grid-template-columns:92px 1fr 26px;align-items:center;gap:8px}
+.scbars i{height:7px;border-radius:4px;background:var(--line);overflow:hidden;display:block}.scbars i b{display:block;height:100%;border-radius:4px}.scbars em{font-style:normal;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.scbars.wide{min-width:280px;flex:1;max-width:460px}
+.ck{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35}.ck i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--f-body);font-style:normal;color:#fff;margin-top:1px}
+.ck.ok i{background:var(--ok)}.ck.warn i{background:#c27c0e}.ck.fail i{background:#c2410c}.ck .cat{flex:none;width:96px;color:var(--muted);font-size:12px;margin-top:1px}
+.cklist{display:grid;gap:8px;margin-top:14px}
+.repcheck{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.repsec{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.rephead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rephead h2{font-size:18px;margin-right:auto}
+#repTabs{flex-wrap:wrap}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.kpis div{border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:120px}.kpis span{display:block;font:600 11px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.kpis b{font:800 17px var(--f-display)}
+.repsplit{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:14px}.repsplit h4,.repsec h4{margin:0 0 8px;font:700 14px var(--f-display)}
+.wf{display:grid;grid-template-columns:1fr auto;gap:5px 14px;margin:0;font-size:13px}.wf dt{color:var(--muted)}.wf dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.pchart{width:100%;height:auto;background:var(--bg);border-radius:6px}
+table.rt tr.on td{background:var(--brand-soft)}table.rt.compact td{padding:4px 6px}table.rt tr.grp td{font:700 11px var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg)}
+.covkey{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.covkey i{width:12px;height:12px;border-radius:3px;display:inline-block;margin-left:6px}
+.cvhud .ovb[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+`);
+rep(`<button class="btn" id="undo">Undo</button>`, `<button class="btn" id="undo">Undo</button><button class="btn ovb" id="ovPress" aria-pressed="false" title="Show the pressure at each head and the pipe sizes">Pressures</button><button class="btn ovb" id="ovCov" aria-pressed="false" title="Show where the lawn gets too little or too much water">Coverage</button>`);
+rep(`\n    </div>\n    <aside class="insp">`, `\n      <div class="sec repsec" id="repSec">
+        <div class="rephead"><h2>System report</h2><div class="seg" id="repTabs" role="tablist"><button data-rep="check">Design check</button><button data-rep="zones">Zones &amp; pressure</button><button data-rep="pipes">Pipes</button><button data-rep="cov">Coverage</button><button data-rep="wire">Wiring</button><button data-rep="water">Water budget</button><button data-rep="bom">Materials</button></div><button class="btn" id="repPrint">Print report</button></div>
+        <div id="repBody"></div>
+      </div>\n    </div>\n    <aside class="insp">`);
+rep(`<div class="sec stack" id="autoBox"></div>`, `<div class="sec stack" id="sysBox"></div>\n      <div class="sec stack" id="autoBox"></div>\n      <div class="sec stack" id="hydBox"></div>`);
+rep(`localStorage.getItem("iu-fold")||'["Drawing"]'`, `localStorage.getItem("iu-fold")||'["Drawing","Design parameters"]'`);
+rep(`job.items.forEach(i=>{const col=i.zone?zcol(i.zone):"#13232f";`, `if(!forExport&&typeof sysOverlay==="function")h+=sysOverlay();\n job.items.forEach(i=>{const col=i.zone?zcol(i.zone):"#13232f";`);
+rep(`{k:"conduit",label:"Conduit",line:1},`, `{k:"conduit",label:"Conduit",line:1},{k:"wire",label:"Wire route",line:1},`);
+rep(`conduit:{c:"#222",w:2.5,d:"2 4"},`, `conduit:{c:"#222",w:2.5,d:"2 4"},wire:{c:"#7c3aed",w:1.6,d:"7 3 1.5 3"},`);
+rep(`conduit:"Conduit",`, `conduit:"Conduit",wire:"Wire route",`);
+rep(`case"mainline":case"drip":case"conduit":`, `case"mainline":case"drip":case"conduit":case"wire":`);
+rep(`if(ctl){const p=astar(G,[[ctl.x,ctl.y]],man,{outOk:1});if(p)res.wireFt=Math.round(p.cells.length*2)}`, `if(ctl){const p=astar(G,[[ctl.x,ctl.y]],man,{outOk:1});if(p){res.wireFt=Math.round(p.cells.length*2);res.wire=[[ctl.x,ctl.y],...p.pts.slice(1)]}}`);
+rep(`job.lines=job.lines.filter(l=>l.type!=="mainline"&&l.type!=="supply");`, `job.lines=job.lines.filter(l=>l.type!=="mainline"&&l.type!=="supply"&&!(l.type==="wire"&&l.auto));if(R.wire)job.lines.push({id:"l"+(job.seq++),type:"wire",pts:R.wire,auto:1});`);
+rep(`    </div>\n    <div class="stack estside">`, `      <div class="sec stack"><div class="sech"><h2>Materials &amp; job cost</h2><span class="muted">From the drawing and the pipe sizing</span></div><div id="estBom"></div></div>\n    </div>\n    <div class="stack estside">`);
+rep(`job=load()||sampleJob();`, src("mapper.js") + "\n" + src("account.js") + "\n" + src("system.js") + `\njob=load()||sampleJob();`);
 rep(`renderJob();renderWiz();renderChip();\n`, `renderJob();renderWiz();renderChip();loadCfg();loadAccount();\n`);
 
 s = s.replace("__PB__", () => src("pb.json")).replace("__SAMPLE__", () => src("sample.json"));

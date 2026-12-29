@@ -189,9 +189,11 @@ async function api(req, res, p, q, user) {
     if (p === "/api/parcel") return await parcel(q, res);
 
     if (p === "/api/settings" && m === "GET") return send(res, 200, store.getSettings());
-    if (p === "/api/settings" && m === "PUT") { if (!admin) return err(403, "Only admins can change settings."); const before = JSON.parse(JSON.stringify(store.getSettings().markets || {})); const out = store.putSettings(await readBody(req, 2e5), user.u);
+    if (p === "/api/settings" && m === "PUT") { if (!admin) return err(403, "Only admins can change settings."); const before = JSON.parse(JSON.stringify(store.getSettings().markets || {})), beforeC = JSON.parse(JSON.stringify(store.getSettings().costs || {})); const out = store.putSettings(await readBody(req, 2e5), user.u);
       const diff = []; for (const k of new Set([...Object.keys(before), ...Object.keys(out.markets)])) { const a = before[k] || {}, c = out.markets[k] || {}; const f = [...new Set([...Object.keys(a), ...Object.keys(c)])].filter((x) => (a[x] || "") !== (c[x] || "")); if (f.length) diff.push(`${(store.offices().find((o) => o.id === k) || { name: k }).name}: ${f.map((x) => `${x} "${a[x] || ""}" → "${c[x] || ""}"`).join(", ")}`); }
-      if (diff.length) log("change", "Company settings", user, diff.join("; ")); return send(res, 200, out); }
+      if (diff.length) log("change", "Company settings", user, diff.join("; "));
+      const cd = []; for (const k of new Set([...Object.keys(beforeC), ...Object.keys(out.costs || {})])) { const a = beforeC[k] || {}, c = (out.costs || {})[k] || {}; const f = [...new Set([...Object.keys(a), ...Object.keys(c)])].filter((x) => a[x] !== c[x]); if (f.length) cd.push(`${(store.offices().find((o) => o.id === k) || { name: k }).name}: ${f.map((x) => `${x} ${a[x] ?? "default"} → ${c[x] ?? "default"}`).join(", ")}`); }
+      if (cd.length) log("change", "Material costs", user, cd.join("; ")); return send(res, 200, out); }
 
     if (p === "/api/users" && m === "GET") { if (!admin) return err(403, "Only admins can see users."); return send(res, 200, { users: store.users() }); }
     if (p === "/api/users" && m === "POST") { if (!admin) return err(403, "Only admins can add users."); const nu = store.createUser(await readBody(req, 1e4), user.u); log("change", "User added", user, `${nu.name} (${nu.u}), ${nu.role}${nu.offices.length ? ", offices: " + nu.offices.join(", ") : ", all offices"}`); return send(res, 200, { user: nu }); }

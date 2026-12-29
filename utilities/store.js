@@ -149,7 +149,13 @@ function putSettings(v, by) {
     if (!/^[a-z0-9_-]{1,30}$/.test(k) || typeof o !== "object") continue;
     markets[k] = {}; for (const [f, val] of Object.entries(o)) if (/^[A-Za-z]{1,30}$/.test(f)) markets[k][f] = String(val).slice(0, 300);
   }
-  settings = { markets, updated: new Date().toISOString(), updatedBy: by }; writeJson("settings.json", settings); return settings;
+  const costs = {};
+  const srcCosts = v && v.costs !== undefined ? v.costs : settings.costs || {};
+  for (const [k, o] of Object.entries(srcCosts || {})) {
+    if (!/^[a-z0-9_-]{1,30}$/.test(k) || typeof o !== "object" || !o) continue;
+    costs[k] = {}; for (const [c, val] of Object.entries(o)) if (/^[A-Za-z0-9._-]{1,30}$/.test(c) && isFinite(+val) && +val >= 0) costs[k][c] = Math.round(+val * 100) / 100;
+  }
+  settings = { markets, costs, updated: new Date().toISOString(), updatedBy: by }; writeJson("settings.json", settings); return settings;
 }
 
 /* ---------- saved jobs ---------- */
