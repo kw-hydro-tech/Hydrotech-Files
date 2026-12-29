@@ -27,12 +27,29 @@ function send(res, code, body, type = "application/json", extra = {}) {
 }
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : NaN; };
 
-function authorized(req) {
-  if (!APP_PASSWORD) return true;
-  const h = req.headers.authorization || "";
-  if (!h.startsWith("Basic ")) return false;
-  const pass = Buffer.from(h.slice(6), "base64").toString().split(":").slice(1).join(":");
-  return pass === APP_PASSWORD;
+const store = require("./store");
+const COOKIE = "iu_session";
+function cookies(req) { const o = {}; (req.headers.cookie || "").split(";").forEach((c) => { const i = c.indexOf("="); if (i > 0) o[c.slice(0, i).trim()] = decodeURIComponent(c.slice(i + 1).trim()); }); return o; }
+function currentUser(req) { return store.userFromToken(cookies(req)[COOKIE]); }
+function setSession(req, res, user) {
+  const secure = (req.headers["x-forwarded-proto"] || "").includes("https") ? "; Secure" : "";
+  const v = user ? store.makeToken(user) : "";
+  res.setHeader("Set-Cookie", `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=${user ? store.DAYS * 86400 : 0}`);
+}
+function clientIp(req) { return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim(); }
+function readBody(req, limit = 12e6) {
+  return new Promise((ok, bad) => {
+    let n = 0; const chunks = [];
+    req.on("data", (c) => { n += c.length; if (n > limit) { bad(Object.assign(new Error("That job is too large to save."), { code: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on("end", () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}); } catch (e) { bad(Object.assign(new Error("Bad request."), { code: 400 })); } });
+    req.on("error", bad);
+  });
+}
+// Changes must come from this site as JSON (blocks cross-site form posts).
+function sameSite(req) {
+  if (!(req.headers["content-type"] || "").includes("application/json")) return false;
+  const o = req.headers.origin; if (!o) return true;
+  try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
 }
 
 async function upstream(url, opts = {}, ms = 25000) {
@@ -115,17 +132,76 @@ async function parcel(q, res) {
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".json": "application/json" };
 
+async function api(req, res, p, q, user) {
+  const m = req.method;
+  const write = m !== "GET" && m !== "HEAD";
+  if (write && !sameSite(req)) return send(res, 403, { error: "Bad request origin." });
+  const err = (code, msg) => send(res, code, { error: msg });
+  const admin = user && user.role === "admin";
+  try {
+    // --- sign-in (no session needed) ---
+    if (p === "/api/setup" && m === "GET") return send(res, 200, { needsSetup: store.needsSetup(), codeRequired: true, codeConfigured: !!APP_PASSWORD });
+    if (p === "/api/setup" && m === "POST") {
+      if (!store.needsSetup()) return err(409, "Setup is already done. Sign in instead.");
+      if (!APP_PASSWORD) return err(403, "Set APP_PASSWORD in Railway first; it is the setup code for the first admin.");
+      const b = await readBody(req);
+      if (b.code !== APP_PASSWORD) return err(403, "The setup code is not right.");
+      store.createUser({ u: b.u, name: b.name, role: "admin", password: b.password }, null);
+      const u = store.findUser(b.u); u.lastLogin = new Date().toISOString(); setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
+    }
+    if (p === "/api/login" && m === "POST") {
+      const b = await readBody(req, 1e4);
+      const u = store.login(b.u, b.password, clientIp(req)); setSession(req, res, u); return send(res, 200, { user: store.pub(u) });
+    }
+    if (p === "/api/logout" && m === "POST") { setSession(req, res, null); return send(res, 200, { ok: true }); }
+    if (!user) return err(401, "Please sign in.");
+
+    // --- signed in ---
+    if (p === "/api/me") return send(res, 200, { user: store.pub(user), persistent: store.PERSISTENT });
+    if (p === "/api/config") return send(res, 200, { mapsKey: MAPS_KEY, esriKey: ESRI_KEY, parcels: !!REGRID_TOKEN });
+    if (p === "/api/naip") return await naip(q, res);
+    if (p === "/api/buildings") return await buildings(q, res);
+    if (p === "/api/parcel") return await parcel(q, res);
+
+    if (p === "/api/settings" && m === "GET") return send(res, 200, store.getSettings());
+    if (p === "/api/settings" && m === "PUT") { if (!admin) return err(403, "Only admins can change settings."); return send(res, 200, store.putSettings(await readBody(req, 2e5), user.u)); }
+
+    if (p === "/api/users" && m === "GET") { if (!admin) return err(403, "Only admins can see users."); return send(res, 200, { users: store.users() }); }
+    if (p === "/api/users" && m === "POST") { if (!admin) return err(403, "Only admins can add users."); return send(res, 200, { user: store.createUser(await readBody(req, 1e4), user.u) }); }
+    const um = p.match(/^\/api\/users\/([^/]+)$/);
+    if (um && m === "PATCH") { const out = store.updateUser(decodeURIComponent(um[1]), await readBody(req, 1e4), user); if (out.u === user.u) setSession(req, res, store.findUser(user.u)); return send(res, 200, { user: out }); }
+    if (um && m === "DELETE") { if (!admin) return err(403, "Only admins can remove users."); store.deleteUser(decodeURIComponent(um[1]), user); return send(res, 200, { ok: true }); }
+
+    if (p === "/api/jobs" && m === "GET") return send(res, 200, { jobs: store.listJobs() });
+    if (p === "/api/jobs" && m === "POST") { const b = await readBody(req); return send(res, 200, { meta: store.saveJob(null, b.job, user) }); }
+    const jm = p.match(/^\/api\/jobs\/([a-z0-9]+)$/);
+    if (jm && m === "GET") { const d = store.getJob(jm[1]); return d ? send(res, 200, d) : err(404, "That job was not found."); }
+    if (jm && m === "PUT") {
+      const b = await readBody(req);
+      try { return send(res, 200, { meta: store.saveJob(jm[1], b.job, user, b.baseUpdated, b.force) }); }
+      catch (e) { if (e.code === 409) return send(res, 409, { error: "conflict", meta: e.meta }); throw e; }
+    }
+    if (jm && m === "DELETE") { store.deleteJob(jm[1], user); return send(res, 200, { ok: true }); }
+    return err(404, "not found");
+  } catch (e) {
+    if (e.name === "AbortError" || e.message === "fetch failed") return err(502, "upstream timed out");
+    return err(e.code && e.code >= 400 && e.code < 500 ? e.code : 400, e.message);
+  }
+}
+
 http.createServer(async (req, res) => {
   try {
-    if (!authorized(req)) return send(res, 401, "Sign in required", "text/plain", { "WWW-Authenticate": 'Basic realm="Irrigation Utilities"' });
     const u = new URL(req.url, "http://x");
     const p = u.pathname;
+    res.setHeader("X-Frame-Options", "SAMEORIGIN"); res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("Referrer-Policy", "same-origin");
     if (p === "/healthz") return send(res, 200, { ok: true });
-    if (p === "/api/config") return send(res, 200, { mapsKey: MAPS_KEY, esriKey: ESRI_KEY, parcels: !!REGRID_TOKEN });
-    if (p === "/api/naip") return await naip(u.searchParams, res);
-    if (p === "/api/buildings") return await buildings(u.searchParams, res);
-    if (p === "/api/parcel") return await parcel(u.searchParams, res);
-    if (p.startsWith("/api/")) return send(res, 404, { error: "not found" });
+    const user = currentUser(req);
+    if (p.startsWith("/api/")) return await api(req, res, p, u.searchParams, user);
+    if (p === "/login" || p === "/login.html") {
+      if (user) return send(res, 302, "", "text/plain", { Location: "/" });
+      return send(res, 200, fs.readFileSync(path.join(PUBLIC, "login.html")), TYPES[".html"]);
+    }
+    if (!user) return send(res, 302, "", "text/plain", { Location: "/login" });
     const f = path.normalize(path.join(PUBLIC, p === "/" ? "index.html" : p));
     if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return send(res, 404, "Not found", "text/plain");
     send(res, 200, fs.readFileSync(f), TYPES[path.extname(f)] || "application/octet-stream", { "Cache-Control": "no-cache" });
@@ -133,4 +209,4 @@ http.createServer(async (req, res) => {
     console.error(req.url, e.message);
     if (!res.headersSent) send(res, 502, { error: e.name === "AbortError" ? "upstream timed out" : "upstream error" });
   }
-}).listen(PORT, () => console.log(`Irrigation Utilities on :${PORT}`));
+}).listen(PORT, () => console.log(`Irrigation Utilities on :${PORT} · data ${store.PERSISTENT ? "on volume" : "NOT persistent (attach a Railway volume)"}`));

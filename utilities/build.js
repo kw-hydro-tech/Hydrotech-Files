@@ -35,7 +35,10 @@ rep(`    <aside class="insp">\n`, `    <aside class="insp">
         <div id="mapStatus" class="muted" style="font-size:12px"></div>
       </div>
 `);
-rep(`<div class="toast" id="toast" hidden></div>`, `<div class="mm" id="mapModal" hidden>
+rep(`<div class="toast" id="toast" hidden></div>`, `<div class="dlgwrap" id="jobsModal" hidden><div class="dlg" role="dialog" aria-label="Open a saved job">
+  <div class="dlg-h"><b style="font:700 16px var(--f-display)">Open a saved job</b><input id="jobsQ" placeholder="Search customer, address or who saved it" style="flex:1;min-width:160px"><button class="btn" id="jobsFile">Open a job file…</button><button class="btn" id="jobsClose">Close</button></div>
+  <div class="dlg-b" id="jobsList"></div></div></div>
+<div class="mm" id="mapModal" hidden>
   <div class="mm-top"><input id="mapAddr" list="mapSug" autocomplete="off" placeholder="Property address, or lat, lng"><datalist id="mapSug"></datalist><button class="btn" id="mapFind">Find</button>
     <select id="mapSize" title="How much ground the drawing covers"><option value="20">Standard lot (about 240 ft square)</option><option value="19">Large lot (about 480 ft square)</option></select>
     <button class="btn primary" id="mapUse">Use this view</button><button class="btn" id="mapClose">Cancel</button></div>
@@ -58,9 +61,37 @@ rep(`function allEdges(){const E=[];(job.areas||[])`, `function allEdges(){const
 // Continue mapping once the salesman finishes tracing a property line
 rep(`job.areas.push(a);sel=a.id;}}`, `job.areas.push(a);sel=a.id;if(a.type==="lot")setTimeout(()=>window.onLotDrawn&&window.onLotDrawn());}}`);
 rep(`function changed(){save();renderCanvas();renderInspector();renderAuto();renderChip();}`, `function changed(){save();renderCanvas();renderInspector();renderAuto();renderChip();renderMapBox();}`);
+// Settings page (company settings, users, my account)
+rep(`</section>\n</main>`, `</section>
+<section id="tab-settings" class="stack" hidden>
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Settings</h2><button class="btn" id="setBack">← Back to the job</button></div>
+  <div class="sec" id="setStoreWarn" hidden style="border-color:var(--warn);background:var(--warn-bg);color:var(--warn)"><b>Saved jobs and users aren't on permanent storage yet.</b> They will be erased the next time the site redeploys. In Railway, add a Volume to this service (mount path <span class="mono">/data</span>).</div>
+  <div class="sec stack"><h3>Company settings</h3><div class="muted" style="font-size:12px" id="setNote"></div>
+    <label class="f" style="max-width:360px">Company<select id="setMk"></select></label>
+    <div class="grid g3" id="setFields"></div>
+    <div class="row"><button class="btn primary" id="setSave">Save company settings</button><button class="btn" id="setReset">Reset this company to defaults</button><button class="btn" id="setImport" hidden>Use the settings saved in this browser</button></div></div>
+  <div class="sec stack" id="usersSec" hidden><h3>Users</h3>
+    <div class="tscroll"><table class="t" id="userTable"></table></div>
+    <h3 style="margin-top:8px">Add a user</h3>
+    <div class="grid g3"><label class="f">Name<input id="nu_name" autocomplete="off"></label><label class="f">Username<input id="nu_u" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. jsmith"></label>
+      <label class="f">Temporary password<input id="nu_pw" autocomplete="off" placeholder="At least 8 characters"></label>
+      <label class="f">Role<select id="nu_role"><option value="user">User (sales)</option><option value="admin">Admin (users and settings)</option></select></label></div>
+    <div class="row"><button class="btn primary" id="nuAdd">Add user</button><span class="muted" style="font-size:12px">They sign in with this username and password, then can change the password under Settings.</span></div></div>
+  <div class="sec stack" id="meSec" hidden><h3>My account</h3><div id="meLine"></div>
+    <div class="grid g3"><label class="f">Current password<input id="pw_cur" type="password" autocomplete="current-password"></label><label class="f">New password<input id="pw_new" type="password" autocomplete="new-password"></label><label class="f">Confirm new password<input id="pw_new2" type="password" autocomplete="new-password"></label></div>
+    <div class="row"><button class="btn" id="pwSave">Change password</button><button class="btn" id="btnLogout">Sign out</button></div></div>
+</section>
+</main>`);
+rep(`function renderChip(){`, `function renderChip(){if(typeof renderSaved==="function")renderSaved();`);
+rep(".mm{position:fixed", `.dlgwrap{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px}
+.dlg{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(960px,100%);max-height:86vh;display:flex;flex-direction:column}
+.dlg-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dlg-h input{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:14px var(--f-body);background:var(--panel);color:var(--ink)}
+.dlg-b{overflow:auto;padding:4px 16px 16px}
+.mm{position:fixed`);
 // Mapper code, then load server settings at boot
-rep(`job=load()||sampleJob();`, src("mapper.js") + `\njob=load()||sampleJob();`);
-rep(`renderJob();renderChip();\n`, `renderJob();renderChip();loadCfg();\n`);
+rep(`job=load()||sampleJob();`, src("mapper.js") + "\n" + src("account.js") + `\njob=load()||sampleJob();`);
+rep(`renderJob();renderChip();\n`, `renderJob();renderChip();loadCfg();loadAccount();\n`);
 
 s = s.replace("__PB__", () => src("pb.json")).replace("__SAMPLE__", () => src("sample.json"));
 const page = `<!doctype html>

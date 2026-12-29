@@ -17,10 +17,13 @@ If there's no property line source, the salesman traces the lot with the **Prope
 
 | Path | What it is |
 |---|---|
-| `server.js` | Small Node server with no dependencies. Serves the page, holds the keys and fetches map data. |
+| `server.js` | Small Node server with no dependencies. Serves the page, handles sign-in, holds the keys and fetches map data. |
+| `store.js` | Users, sign-in sessions, company settings and saved jobs, stored as files on the volume. |
+| `public/login.html` | The sign-in and first-time setup page. |
 | `public/index.html` | The built app. **Don't edit by hand**: run `node build.js`. |
 | `src/app.template.html` | The designer (layout engine, pricing, outputs). |
 | `src/mapper.js` | Map picker and automatic outlining. |
+| `src/account.js` | Settings page, users, Save job and Open job. |
 | `src/pb.json`, `src/sample.json` | Embedded pricebook and sample job. |
 | `build.js` | Puts the pieces from `src/` together into `public/index.html`. |
 
@@ -30,13 +33,24 @@ After changing anything in `src/`, run `node build.js` and commit `public/index.
 
 1. In Railway, open your project and choose **New → GitHub Repo → kw-hydro-tech/Hydrotech-Files**.
 2. In the new service, go to **Settings**, set **Root Directory** to `utilities` and leave the start command as `npm start`.
-3. Under **Variables**, add:
+3. **Add a volume.** Right-click the service (or use the command palette), choose **Attach Volume**, and set the mount path to `/data`. Users, company settings and saved jobs live there. Without a volume they are erased on every redeploy.
+4. Under **Variables**, add:
    - `ESRI_API_KEY`: see below.
-   - `APP_PASSWORD`: a site password. Recommended, because the map keys cost money per use. Any user name works.
+   - `APP_PASSWORD`: the one-time **setup code** for creating the first admin account.
    - `REGRID_TOKEN`: optional, for automatic property lines.
-4. Under **Settings → Networking**, choose **Generate Domain**. To use a domain of your own, add something like `utilities.htiva.com`.
+5. Under **Settings → Networking**, choose **Generate Domain**. To use a domain of your own, add something like `utilities.htiva.com`.
 
 The package pages in this repo keep running on GitHub Pages as before.
+
+## Sign-in, users and saved jobs
+
+- **First visit:** the sign-in page asks for the setup code (`APP_PASSWORD`), then creates the first **admin** account.
+- **Adding people:** an admin goes to **Settings → Users**, enters a name, username, temporary password and role, and gives that person their sign-in. Admins can also reset passwords, disable or remove users, and change roles.
+- **Roles:** *Users* design, save and open jobs. *Admins* can also manage users and change company settings.
+- **Changing your password:** under **Settings → My account**.
+- **Company settings** (name, phone, address, ServiceTitan business unit, inventory location, thank-you line) are in **Settings** and shared by everyone. Only admins can change them.
+- **Save job** stores the job on the server; **Open job…** lists every saved job for anyone in the office to reopen. Ctrl+S (Cmd+S) also saves. If two people save the same job, the second is warned before replacing the first one's changes. Only the person who created a job, or an admin, can delete it.
+- Sign-ins last 30 days. Disabling a user or changing a password signs that person out everywhere.
 
 ## Esri map key
 
@@ -66,7 +80,8 @@ Saved schematics show the outlines, heads and pipe on a white background, with n
 | `ESRI_API_KEY` | none (without a map key, the salesman enters coordinates and sees the NAIP photo) |
 | `GOOGLE_MAPS_KEY` | none (used only if there's no Esri key) |
 | `REGRID_TOKEN` | none (the salesman traces the property line) |
-| `APP_PASSWORD` | none (site is open) |
+| `APP_PASSWORD` | none (needed once, as the setup code for the first admin) |
+| `DATA_DIR` | the Railway volume path, or `./data` |
 | `NAIP_URL` | `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer` |
 | `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` |
 

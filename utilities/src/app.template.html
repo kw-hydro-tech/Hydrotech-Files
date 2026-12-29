@@ -111,9 +111,11 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
     <button role="tab" data-tab="est" aria-selected="false">3 · Estimate</button>
     <button role="tab" data-tab="out" aria-selected="false">4 · Outputs</button>
   </nav>
-  <div class="jobchip"><span id="chipName"></span><span id="chipTotal" class="pill"></span>
+  <div class="jobchip"><span id="chipName"></span><span id="chipTotal" class="pill"></span><span id="savedChip" class="muted" style="font-size:12px"></span>
     <button class="btn" id="btnNew">New job</button>
-    <label class="btn" for="loadJob" style="cursor:pointer">Open job…</label><input type="file" id="loadJob" accept=".json,application/json" hidden>
+    <button class="btn" id="btnOpen">Open job…</button><input type="file" id="loadJob" accept=".json,application/json" hidden>
+    <button class="btn primary" id="btnSave">Save job</button>
+    <button class="btn" id="btnSettings" title="Company settings, users and your account"><span id="meChip" hidden></span> · Settings</button>
   </div>
 </header>
 
@@ -178,13 +180,6 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
       <label class="f">Notes for the crew and proposal<textarea id="j_notes"></textarea></label>
     </div>
   </div>
-  <details class="sec" id="mkSettings"><summary style="cursor:pointer;font:700 14px var(--f-display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)">Market settings · <span id="mkName"></span></summary>
-    <div class="stack" style="margin-top:12px">
-      <div class="muted" style="font-size:12px">Used on the schematic, pick lists, requisition, summary and the ServiceTitan import. All markets share the package pricebook. Changes here are saved in this browser.</div>
-      <div class="grid g3" id="mkFields"></div>
-      <div class="row"><button class="btn" id="mkReset">Reset this market</button></div>
-    </div>
-  </details>
 </section>
 
 <!-- STEP 2 -->
@@ -304,7 +299,7 @@ const MARKETS={
 const MK_FIELDS=[["name","Company name"],["short","Short name (used in sentences)"],["phone","Phone"],["addr","Office address"],["web","Website"],["shop","Shop / drive-time origin"],
  ["bu","ServiceTitan business unit"],["inv","Inventory location"],["thanksCode","Thank-you line code"],["thanksId","Thank-you line Sku.Id"],["thanksDesc","Thank-you line description"]];
 const MK_LS="install-designer-markets";
-function mkOver(){try{return JSON.parse(localStorage.getItem(MK_LS)||"{}")}catch(e){return{}}}
+function mkOver(){if(window.MK_SRV)return window.MK_SRV;try{return JSON.parse(localStorage.getItem(MK_LS)||"{}")}catch(e){return{}}}
 function mk(){const k=MARKETS[job.market]?job.market:"htic",o=mkOver()[k]||{},m=Object.assign({},MARKETS[k],o);
  m.key=k;m.name=m.name||m.label;m.short=m.short||m.name;return m}
 function mkMissing(){const m=mk(),o=Object.assign({},MARKETS[m.key],mkOver()[m.key]||{});return MK_FIELDS.filter(([f])=>f!=="short"&&!String(o[f]||"").trim()).map(([,l])=>l)}
@@ -497,7 +492,7 @@ function materials(E){
  return out;}
 function flags(E){
  const f=[];
- {const mm=mkMissing();if(mm.length)f.push(`Market settings for ${mk().label} are incomplete: ${mm.join(", ")}. Fill them in at the bottom of step 1.`);}
+ {const mm=mkMissing();if(mm.length)f.push(`Market settings for ${mk().label} are incomplete: ${mm.join(", ")}. An admin can fill them in under Settings.`);}
  if(!job.customer)f.push("Customer name is missing.");
  if(!job.street||!job.zip)f.push("Property address is incomplete.");
  if(!job.juris)f.push("Permit jurisdiction not identified. Choose one in step 1, or choose Other and type it in.");
@@ -638,9 +633,7 @@ const FIELDS=["customer","phone","email","salesman","street","city","state","zip
 function renderJob(){
  FIELDS.forEach(f=>{const el=$("j_"+f);if(el&&el.value!==String(job[f]??""))el.value=job[f]??""});
  $("j_market").innerHTML=Object.entries(MARKETS).map(([k,v])=>`<option value="${k}"${k===mk().key?" selected":""}>${esc(mk().key===k?mk().name:(Object.assign({},v,mkOver()[k]||{}).name||v.label))}</option>`).join("");
- {const m=mk();$("mkChip").textContent=m.name;$("mkName").textContent=m.name;$("driveLbl").textContent=`Drive time from ${m.shop||"the"} shop`;
-  const o=Object.assign({},MARKETS[m.key],mkOver()[m.key]||{});
-  if(!$("mkFields").contains(document.activeElement))$("mkFields").innerHTML=MK_FIELDS.map(([f,l])=>`<label class="f">${l}<input id="mk_${f}" value="${esc(o[f]||"")}"${f!=="short"&&!String(o[f]||"").trim()?' style="border-color:var(--warn)"':""}></label>`).join("");}
+ {const m=mk();$("mkChip").textContent=m.name;$("driveLbl").textContent=`Drive time from ${m.shop||"the"} shop`;}
  $("j_wifi").checked=!!job.wifi;$("wifiWrap").hidden=job.tier!=="G";
  $("j_juris").innerHTML=`<option value="">Not identified</option>`+Object.entries(JURIS).map(([k,v])=>`<option value="${k}"${k===job.juris?" selected":""}>${v.name}</option>`).join("")+`<option value="OTHER"${job.juris==="OTHER"?" selected":""}>Other (type it in)…</option>`;
  $("jurisNameWrap").hidden=$("jurisFeeWrap").hidden=job.juris!=="OTHER";
@@ -655,7 +648,6 @@ function renderJob(){
  $("sampleNote").hidden=!job.sample;
 }
 document.addEventListener("input",e=>{const id=e.target.id||"";
- if(id.startsWith("mk_")){const O=mkOver(),k=mk().key;O[k]=Object.assign({},O[k]||{},{[id.slice(3)]:e.target.value});try{localStorage.setItem(MK_LS,JSON.stringify(O))}catch(err){}e.target.style.borderColor=e.target.value.trim()||id==="mk_short"?"":"var(--warn)";$("mkChip").textContent=mk().name;$("mkName").textContent=mk().name;$("driveLbl").textContent=`Drive time from ${mk().shop||"the"} shop`;renderChip();return;}
  if(id.startsWith("j_")){const f=id.slice(2);if(f==="wifi")job.wifi=e.target.checked;else job[f]=e.target.type==="number"?+e.target.value:e.target.value;
   if(f==="market"&&!job.street){job.state=mk().state||job.state;}
   if(f==="zip"&&/^\d{5}$/.test(job.zip)){const Z=lookupZip(job.zip);if(Z){job.juris=Z.key;job.purveyor=Z.purv||JURIS[Z.key].purveyor;job.purveyorAuto=true;}}
@@ -677,7 +669,6 @@ function renderEst(skipCustom){
  $("estMeta").textContent=`${E.nz} zones · ${E.heads} heads · ${E.hours} man-hrs · ${E.days} day${E.days>1?"s":""} at ${job.crew}-person crew`;
  if(!skipCustom)$("customBox").innerHTML=job.custom.map((c,i)=>`<div class="grid" style="grid-template-columns:1fr 70px 90px auto;gap:6px;align-items:end"><label class="f">Custom item<input id="c_n${i}" data-cust="${i}" data-f="name" value="${esc(c.name)}"></label><label class="f">Qty<input id="c_q${i}" type="number" data-cust="${i}" data-f="qty" value="${c.qty}"></label><label class="f">Price<input id="c_p${i}" type="number" data-cust="${i}" data-f="price" value="${c.price}"></label><button class="btn" data-delcust="${i}" aria-label="Remove custom line">✕</button></div>`).join("");
 }
-$("mkReset").onclick=()=>{const O=mkOver();delete O[mk().key];try{localStorage.setItem(MK_LS,JSON.stringify(O))}catch(e){}$("mkFields").innerHTML="";renderJob();toast("Market settings reset");};
 $("addCustom").onclick=()=>{job.custom.push({name:"",qty:1,price:0});save();renderEst();};
 $("customBox").addEventListener("click",e=>{const d=e.target.dataset.delcust;if(d!=null){job.custom.splice(+d,1);save();renderEst();renderChip();}});
 function renderChip(){const E=compute();$("chipName").textContent=job.customer||"Untitled job";$("chipTotal").textContent=fmt$(E.total);}
@@ -1041,7 +1032,7 @@ function renderAuto(){
 
 /* ---------- Tabs & boot ---------- */
 function showTab(t){document.querySelectorAll("nav.steps button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
- ["job","design","est","out"].forEach(x=>$("tab-"+x).hidden=x!==t);
+ ["job","design","est","out","settings"].forEach(x=>$("tab-"+x).hidden=x!==t);if(t==="settings")renderSettings();
  if(t==="design"){renderTools();changed();requestAnimationFrame(fit)}if(t==="est")renderEst();if(t==="out")renderOut();if(t==="job")renderJob();}
 document.querySelector("nav.steps").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)});
 let confirmNew=false;
