@@ -49,7 +49,7 @@ At **developers.arcgis.com**, sign in with your Esri account (ArcGIS Location Pl
 
 The free tier includes a monthly allowance of map tiles and address searches that should cover normal sales volume. Check current limits on Esri's pricing page.
 
-Printed schematics use the Esri photo with Esri's credit line on the image. Automatic detection still reads the public-domain USDA NAIP photos, never the Esri or Google imagery.
+Saved schematics show the outlines, heads and pipe on a white background, with no aerial photo. Automatic detection still reads the public-domain USDA NAIP photos, never the Esri or Google imagery.
 
 **Google instead (optional):** set `GOOGLE_MAPS_KEY` and leave `ESRI_API_KEY` blank. The key needs three APIs turned on: Maps JavaScript API, Geocoding API and Maps Static API. Restrict it to your site's address. If both keys are set, Esri is used.
 

@@ -50,7 +50,8 @@ rep(`case"lawn":case"building":case"drive":case"walk":case"bed":{`, `case"lawn":
 rep(`bed:{label:"Bed (no heads)",fill:"rgba(138,90,43,.22)",stroke:"#8a5a2b"}};`, `bed:{label:"Bed (no heads)",fill:"rgba(138,90,43,.22)",stroke:"#8a5a2b"},lot:{label:"Property line",fill:"none",stroke:"#e07b00"}};`);
 rep(`stroke-dasharray="\${a.type==="lawn"?"6 4":""}"`, `stroke-dasharray="\${a.type==="lawn"?"6 4":a.type==="lot"?"12 4 3 4":""}"`);
 // Map aerial as the drawing background (government photo in printed PDFs)
-rep(`<image href="\${job.bg.src}"`, `<image href="\${bgHref(forExport)}"`);
+rep(`if(job.bg)h+=\`<image href="\${job.bg.src}"`, `if(job.bg&&!forExport)h+=\`<image href="\${bgHref(false)}"`);
+// Saved schematics show outlines only: no aerial or uploaded background
 // The layout engine ignores property lines
 rep(`(job.areas||[]).forEach(a=>{const P=a.pts;`, `(job.areas||[]).filter(a=>a.type!=="lot").forEach(a=>{const P=a.pts;`);
 rep(`function allEdges(){const E=[];(job.areas||[])`, `function allEdges(){const E=[];(job.areas||[]).filter(a=>a.type!=="lot")`);

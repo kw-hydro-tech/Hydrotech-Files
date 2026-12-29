@@ -556,7 +556,7 @@ function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=
 function renderCanvas(forExport){
  const w=world();let h="";
  h+=`<rect x="0" y="0" width="${w.w}" height="${w.h}" fill="${forExport?"#fff":"var(--canvas)"}"/>`;
- if(job.bg)h+=`<image href="${bgHref(forExport)}" x="0" y="0" width="${w.w}" height="${w.h}" opacity="${job.bgOp}" preserveAspectRatio="none"/>`;
+ if(job.bg&&!forExport)h+=`<image href="${bgHref(false)}" x="0" y="0" width="${w.w}" height="${w.h}" opacity="${job.bgOp}" preserveAspectRatio="none"/>`;
  else if(!forExport){h+=`<defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="var(--grid)"/></pattern></defs><rect width="${w.w}" height="${w.h}" fill="url(#gp)"/>`;}
  (job.areas||[]).forEach(a=>{const A=AREA[a.type],d="M"+a.pts.map(p=>p.join(" ")).join("L")+"Z";
   h+=`<path d="${d}" fill="${forExport&&a.type==="lawn"?"none":A.fill}" stroke="${A.stroke}" stroke-width="${a.type==="lawn"?2:1.2}" stroke-dasharray="${a.type==="lawn"?"6 4":a.type==="lot"?"12 4 3 4":""}" pointer-events="none"/>`;
