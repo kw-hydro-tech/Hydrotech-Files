@@ -104,7 +104,7 @@ pre.prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:
 </style>
 
 <header class="bar">
-  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Irrigation Utilities</span> <small>Install Designer · <span id="mkChip"></span></small></div>
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Irrigation Utilities</span> <small>Install Designer · <span id="mkChip"></span> <a id="officeSwitch" href="office" hidden style="color:var(--brand);font-weight:600;margin-left:4px">Switch office</a></small></div>
   <nav class="steps" role="tablist">
     <button role="tab" data-tab="job" aria-selected="true">1 · Job &amp; site</button>
     <button role="tab" data-tab="design" aria-selected="false">2 · Design</button>
@@ -413,7 +413,7 @@ const LABEL={rotor:"Rotor",spray:"Spray head + MP Rotator",shrub:"Shrub spray 12
 const LS="htic-designer-job-v1";
 let job, tool="select", draft=null, sel=null, view=null, scalePts=[], history=[];
 function blankJob(){const t=new Date().toISOString().slice(0,10);return{
- sample:false,market:"htic",customer:"",phone:"",email:"",salesman:"",street:"",city:"",state:"VA",zip:"",juris:"",purveyor:"",purveyorAuto:true,permitNo:"",waterAcct:"",
+ sample:false,market:(window.OFFICE&&window.OFFICE.id)||"htic",customer:"",phone:"",email:"",salesman:"",street:"",city:"",state:(MARKETS[(window.OFFICE&&window.OFFICE.id)||"htic"]||{}).state||"VA",zip:"",juris:"",purveyor:"",purveyorAuto:true,permitNo:"",waterAcct:"",
  tier:"P",conn:"OUT-PVB34",drive:"00-15",wifi:false,date:t,installDate:"",warrantyStart:"",crew:5,hpd:10,notes:"",
  site:{meticulous:false,roots:false,rocky:false,sandy:false,drv10:0,drv20:0,walk:0,paver:0,drvcut:0,handdig:0,util:0,copper:0,pex:0,tap:0,hardship:false,promo:0,discount:0},
  custom:[],areas:[],laterals:[],auto:null,autoInfo:null,zoneTypes:{},activeZone:1,bg:null,bgOp:0.55,pxPerFt:null,items:[],lines:[],seq:1}}

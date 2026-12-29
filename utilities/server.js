@@ -36,6 +36,12 @@ function setSession(req, res, user) {
   const v = user ? store.makeToken(user) : "";
   res.setHeader("Set-Cookie", `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=${user ? store.DAYS * 86400 : 0}`);
 }
+const OFFICE_COOKIE = "iu_office";
+function currentOffice(req, user) { if (!user) return null; const id = cookies(req)[OFFICE_COOKIE]; const list = store.officesFor(user); return list.find((o) => o.id === id) || (list.length === 1 ? list[0] : null); }
+function setOffice(req, res, id) {
+  const secure = (req.headers["x-forwarded-proto"] || "").includes("https") ? "; Secure" : "";
+  res.setHeader("Set-Cookie", `${OFFICE_COOKIE}=${id || ""}; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=${id ? store.DAYS * 86400 : 0}`);
+}
 function clientIp(req) { return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim(); }
 function readBody(req, limit = 12e6) {
   return new Promise((ok, bad) => {
@@ -157,7 +163,13 @@ async function api(req, res, p, q, user) {
     if (!user) return err(401, "Please sign in.");
 
     // --- signed in ---
-    if (p === "/api/me") return send(res, 200, { user: store.pub(user), persistent: store.PERSISTENT });
+    if (p === "/api/me") return send(res, 200, { user: store.pub(user), persistent: store.PERSISTENT, office: currentOffice(req, user), offices: store.officesFor(user) });
+    if (p === "/api/offices") return send(res, 200, { offices: store.officesFor(user), current: currentOffice(req, user), last: user.lastOffice || null, user: store.pub(user) });
+    if (p === "/api/office" && m === "POST") {
+      const b = await readBody(req, 1e3); const o = store.officesFor(user).find((x) => x.id === b.id);
+      if (!o) return err(403, "You don't have access to that office.");
+      setOffice(req, res, o.id); store.setLastOffice(user, o.id); return send(res, 200, { office: o });
+    }
     if (p === "/api/config") return send(res, 200, { mapsKey: MAPS_KEY, esriKey: ESRI_KEY, parcels: !!REGRID_TOKEN });
     if (p === "/api/naip") return await naip(q, res);
     if (p === "/api/buildings") return await buildings(q, res);
@@ -198,10 +210,12 @@ http.createServer(async (req, res) => {
     const user = currentUser(req);
     if (p.startsWith("/api/")) return await api(req, res, p, u.searchParams, user);
     if (p === "/login" || p === "/login.html") {
-      if (user) return send(res, 302, "", "text/plain", { Location: "/" });
+      if (user) return send(res, 302, "", "text/plain", { Location: "/office" });
       return send(res, 200, fs.readFileSync(path.join(PUBLIC, "login.html")), TYPES[".html"]);
     }
     if (!user) return send(res, 302, "", "text/plain", { Location: "/login" });
+    if (p === "/office") return send(res, 200, fs.readFileSync(path.join(PUBLIC, "login.html")), TYPES[".html"]);
+    if ((p === "/" || p === "/index.html") && !currentOffice(req, user)) return send(res, 302, "", "text/plain", { Location: "/office" });
     const f = path.normalize(path.join(PUBLIC, p === "/" ? "index.html" : p));
     if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return send(res, 404, "Not found", "text/plain");
     send(res, 200, fs.readFileSync(f), TYPES[path.extname(f)] || "application/octet-stream", { "Cache-Control": "no-cache" });

@@ -36,7 +36,7 @@ rep(`    <aside class="insp">\n`, `    <aside class="insp">
       </div>
 `);
 rep(`<div class="toast" id="toast" hidden></div>`, `<div class="dlgwrap" id="jobsModal" hidden><div class="dlg" role="dialog" aria-label="Open a saved job">
-  <div class="dlg-h"><b style="font:700 16px var(--f-display)">Open a saved job</b><input id="jobsQ" placeholder="Search customer, address or who saved it" style="flex:1;min-width:160px"><button class="btn" id="jobsFile">Open a job file…</button><button class="btn" id="jobsClose">Close</button></div>
+  <div class="dlg-h"><b style="font:700 16px var(--f-display)">Open a saved job</b><input id="jobsQ" placeholder="Search customer, address or who saved it" style="flex:1;min-width:160px"><label style="display:inline-flex;gap:5px;align-items:center;font-size:13px"><input type="checkbox" id="jobsAll"> All offices</label><button class="btn" id="jobsFile">Open a job file…</button><button class="btn" id="jobsClose">Close</button></div>
   <div class="dlg-b" id="jobsList"></div></div></div>
 <div class="mm" id="mapModal" hidden>
   <div class="mm-top"><input id="mapAddr" list="mapSug" autocomplete="off" placeholder="Property address, or lat, lng"><datalist id="mapSug"></datalist><button class="btn" id="mapFind">Find</button>
@@ -76,6 +76,7 @@ rep(`</section>\n</main>`, `</section>
     <div class="grid g3"><label class="f">Name<input id="nu_name" autocomplete="off"></label><label class="f">Username<input id="nu_u" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. jsmith"></label>
       <label class="f">Temporary password<input id="nu_pw" autocomplete="off" placeholder="At least 8 characters"></label>
       <label class="f">Role<select id="nu_role"><option value="user">User (sales)</option><option value="admin">Admin (users and settings)</option></select></label></div>
+    <div class="f" style="font-size:13px"><span style="font-weight:600">Offices this user can work for</span><div id="nu_offs" style="margin-top:6px"></div></div>
     <div class="row"><button class="btn primary" id="nuAdd">Add user</button><span class="muted" style="font-size:12px">They sign in with this username and password, then can change the password under Settings.</span></div></div>
   <div class="sec stack" id="meSec" hidden><h3>My account</h3><div id="meLine"></div>
     <div class="grid g3"><label class="f">Current password<input id="pw_cur" type="password" autocomplete="current-password"></label><label class="f">New password<input id="pw_new" type="password" autocomplete="new-password"></label><label class="f">Confirm new password<input id="pw_new2" type="password" autocomplete="new-password"></label></div>

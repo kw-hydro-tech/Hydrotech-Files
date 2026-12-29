@@ -45,11 +45,12 @@ The package pages in this repo keep running on GitHub Pages as before.
 ## Sign-in, users and saved jobs
 
 - **First visit:** the sign-in page asks for the setup code (`APP_PASSWORD`), then creates the first **admin** account.
-- **Adding people:** an admin goes to **Settings → Users**, enters a name, username, temporary password and role, and gives that person their sign-in. Admins can also reset passwords, disable or remove users, and change roles.
+- **Choosing an office:** after signing in, everyone picks the office they're working for (Hydro-Tech Irrigation, Quality Irrigation, Pro Outdoor or Ecosystems). New jobs belong to that office and use its company settings; each office will get its own pricebook and packages. **Switch office** at the top changes it. People with access to only one office skip this step.
+- **Adding people:** an admin goes to **Settings → Users**, enters a name, username, temporary password, role and the offices they can work for, and gives that person their sign-in. Admins can also reset passwords, disable or remove users, and change roles.
 - **Roles:** *Users* design, save and open jobs. *Admins* can also manage users and change company settings.
 - **Changing your password:** under **Settings → My account**.
 - **Company settings** (name, phone, address, ServiceTitan business unit, inventory location, thank-you line) are in **Settings** and shared by everyone. Only admins can change them.
-- **Save job** stores the job on the server; **Open job…** lists every saved job for anyone in the office to reopen. Ctrl+S (Cmd+S) also saves. If two people save the same job, the second is warned before replacing the first one's changes. Only the person who created a job, or an admin, can delete it.
+- **Save job** stores the job on the server; **Open job…** lists the saved jobs for the current office (tick *All offices* to see every office); opening another office's job offers to switch to that office. Ctrl+S (Cmd+S) also saves. If two people save the same job, the second is warned before replacing the first one's changes. Only the person who created a job, or an admin, can delete it.
 - Sign-ins last 30 days. Disabling a user or changing a password signs that person out everywhere.
 
 ## Esri map key

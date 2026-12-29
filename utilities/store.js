@@ -17,6 +17,19 @@ function writeJson(f, v) { const p = path.join(DATA, f), t = p + ".tmp" + proces
 let SECRET = process.env.SESSION_SECRET || "";
 if (!SECRET) { try { SECRET = fs.readFileSync(path.join(DATA, "secret.key"), "utf8").trim(); } catch (e) { SECRET = crypto.randomBytes(32).toString("hex"); fs.writeFileSync(path.join(DATA, "secret.key"), SECRET, { mode: 0o600 }); } }
 
+/* ---------- offices ---------- */
+// Each office will get its own pricebook and packages. Names can be changed in Settings (company name).
+const OFFICES = [
+  { id: "htic", name: "Hydro-Tech Irrigation" },
+  { id: "quality", name: "Quality Irrigation" },
+  { id: "pro", name: "Pro Outdoor" },
+  { id: "eco", name: "Ecosystems Total Outdoor Solutions" },
+];
+const OFFICE_IDS = OFFICES.map((o) => o.id);
+function offices() { const m = (settings && settings.markets) || {}; return OFFICES.map((o) => ({ id: o.id, name: (m[o.id] && m[o.id].name) || o.name })); }
+function officesFor(user) { const allow = user && Array.isArray(user.offices) && user.offices.length ? user.offices : OFFICE_IDS; return offices().filter((o) => allow.includes(o.id)); }
+const cleanOffices = (a) => (Array.isArray(a) ? [...new Set(a.filter((x) => OFFICE_IDS.includes(x)))] : []);
+
 /* ---------- users ---------- */
 let users = readJson("users.json", { users: [] }).users;
 const saveUsers = () => writeJson("users.json", { users });
@@ -29,16 +42,16 @@ function checkPw(user, pw) {
   const h = Buffer.from(hashPw(pw, user.salt).hash, "hex"), want = Buffer.from(user.hash, "hex");
   return h.length === want.length && crypto.timingSafeEqual(h, want);
 }
-const pub = (u) => ({ u: u.u, name: u.name, role: u.role, disabled: !!u.disabled, created: u.created, lastLogin: u.lastLogin || null });
+const pub = (u) => ({ u: u.u, name: u.name, role: u.role, disabled: !!u.disabled, created: u.created, lastLogin: u.lastLogin || null, offices: u.offices || [], lastOffice: u.lastOffice || null });
 const findUser = (u) => users.find((x) => x.u === normU(u));
 function validPw(pw) { return typeof pw === "string" && pw.length >= 8; }
 
-function createUser({ u, name, role, password }, by) {
+function createUser({ u, name, role, password, offices: offs }, by) {
   u = normU(u);
   if (!USER_RE.test(u)) throw new Error("Usernames are 2–60 characters: letters, numbers, dots, dashes, @ or underscores.");
   if (findUser(u)) throw new Error("That username is already taken.");
   if (!validPw(password)) throw new Error("Passwords need at least 8 characters.");
-  const user = Object.assign({ u, name: String(name || u).trim().slice(0, 80), role: role === "admin" ? "admin" : "user", ver: 1, created: new Date().toISOString(), createdBy: by || null }, hashPw(password));
+  const user = Object.assign({ u, name: String(name || u).trim().slice(0, 80), role: role === "admin" ? "admin" : "user", offices: cleanOffices(offs), ver: 1, created: new Date().toISOString(), createdBy: by || null }, hashPw(password));
   users.push(user); saveUsers(); return pub(user);
 }
 function updateUser(u, patch, actor) {
@@ -54,6 +67,7 @@ function updateUser(u, patch, actor) {
   if (admin && !self) {
     if (patch.role) user.role = patch.role === "admin" ? "admin" : "user";
     if (patch.disabled != null) { user.disabled = !!patch.disabled; user.ver = (user.ver || 1) + 1; }
+    if (patch.offices != null) user.offices = cleanOffices(patch.offices);
   }
   if (!users.some((x) => x.role === "admin" && !x.disabled)) throw new Error("There must be at least one active admin.");
   saveUsers(); return pub(user);
@@ -97,6 +111,7 @@ function login(u, pw, ip) {
 /* ---------- shared settings ---------- */
 let settings = readJson("settings.json", { markets: {} });
 function getSettings() { return settings; }
+function setLastOffice(user, id) { user.lastOffice = id; saveUsers(); }
 function putSettings(v, by) {
   const markets = {};
   for (const [k, o] of Object.entries((v && v.markets) || {})) {
@@ -140,5 +155,5 @@ function deleteJob(id, user) {
 
 module.exports = {
   PERSISTENT, needsSetup: () => users.length === 0, users: () => users.map(pub), createUser, updateUser, deleteUser, findUser, pub,
-  makeToken, userFromToken, login, getSettings, putSettings, listJobs, getJob, saveJob, deleteJob, DAYS,
+  offices, officesFor, setLastOffice, makeToken, userFromToken, login, getSettings, putSettings, listJobs, getJob, saveJob, deleteJob, DAYS,
 };

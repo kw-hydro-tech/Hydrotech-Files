@@ -18,6 +18,12 @@ button{width:100%;padding:11px;border:0;border-radius:6px;background:var(--brand
 button:disabled{opacity:.6;cursor:default}
 .err{color:var(--bad);font-size:13px;min-height:20px;margin:10px 0 0}
 .note{color:var(--muted);font-size:12px;margin-top:18px}
+.offs{display:grid;gap:10px;margin-top:4px}
+.off{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 15px "Inter",system-ui,sans-serif;text-align:left;cursor:pointer}
+.off:hover,.off:focus-visible{border-color:var(--brand);outline:none}
+.off.last{border-color:var(--brand)}
+.off small{color:var(--muted);font-weight:500;font-size:12px}
+.link{background:none;border:0;padding:0;margin:0;width:auto;color:var(--brand);font:600 12px "Inter",system-ui,sans-serif;cursor:pointer;text-decoration:underline}
 [hidden]{display:none!important}
 </style></head><body>
 <main class="card">
@@ -35,10 +41,29 @@ button:disabled{opacity:.6;cursor:default}
     <p class="err" id="err" role="alert"></p>
   </form>
   <p class="note" id="note">Forgot your password? Ask an admin to reset it.</p>
+  <div id="pick" hidden>
+    <div class="offs" id="offs"></div>
+    <p class="err" id="perr" role="alert"></p>
+    <p class="note"><span id="who"></span> · <button class="link" id="out" type="button">Sign out</button></p>
+  </div>
 </main>
 <script>
 const $=id=>document.getElementById(id);let setup=false;
-fetch("/api/setup").then(r=>r.json()).then(d=>{if(!d.needsSetup)return;setup=true;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+async function showPicker(){
+ const r=await fetch("/api/offices");if(r.status===401){location.replace("/login");return}const d=await r.json();
+ if(d.offices.length===1){await post("/api/office",{id:d.offices[0].id});location.replace("/");return}
+ $("f").hidden=$("note").hidden=true;$("pick").hidden=false;$("sub").textContent="Choose the office you're working for.";
+ $("who").textContent="Signed in as "+(d.user&&d.user.name||"");
+ const cur=(d.current&&d.current.id)||d.last;
+ $("offs").innerHTML=d.offices.length?d.offices.map(o=>`<button class="off${o.id===cur?" last":""}" data-id="${esc(o.id)}">${esc(o.name)}${o.id===cur?"<small>Last used</small>":""}</button>`).join(""):"<p class=err>You don't have access to any office. Ask an admin.</p>";
+ const b=document.querySelector(".off.last")||document.querySelector(".off");if(b)b.focus();}
+document.addEventListener("click",async e=>{const b=e.target.closest(".off");if(b){b.disabled=true;const r=await post("/api/office",{id:b.dataset.id});if(r.ok){location.replace("/");return}
+  const d=await r.json().catch(()=>({}));$("perr").textContent=d.error||"Couldn't select that office.";b.disabled=false}
+ if(e.target.id==="out"){await post("/api/logout");location.replace("/login")}});
+if(location.pathname==="/office")showPicker();
+if(location.pathname!=="/office")fetch("/api/setup").then(r=>r.json()).then(d=>{if(!d.needsSetup)return;setup=true;
  $("sub").textContent="First-time setup: create the admin account.";$("setupOnly").hidden=$("pw2Wrap").hidden=false;$("go").textContent="Create admin account";
  $("pw").autocomplete="new-password";$("note").textContent=d.codeConfigured?"The setup code is the APP_PASSWORD value set in Railway.":"Set APP_PASSWORD in Railway first. It becomes the setup code for this page.";}).catch(()=>{});
 $("f").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
@@ -47,7 +72,7 @@ $("f").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
  $("go").disabled=true;
  try{const r=await fetch(setup?"/api/setup":"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify(setup?{code:$("code").value,name:$("name").value,u:$("u").value,password:$("pw").value}:{u:$("u").value,password:$("pw").value})});
-  const d=await r.json().catch(()=>({}));if(r.ok){location.replace("/");return}$("err").textContent=d.error||"Sign-in failed.";}
+  const d=await r.json().catch(()=>({}));if(r.ok){location.replace("/office");return}$("err").textContent=d.error||"Sign-in failed.";}
  catch(err){$("err").textContent="Can't reach the server. Check your connection."}
  $("go").disabled=false;};
 </script>
