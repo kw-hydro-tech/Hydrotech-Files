@@ -121,6 +121,45 @@ function firstRing(g) {
   for (const v of Object.values(g)) { const r = firstRing(v); if (r) return r; }
   return null;
 }
+// --- Address search: Esri (server key) first, then the free US Census geocoder ---
+async function geocode(q, req, res) {
+  const text = String(q.get("q") || "").trim().slice(0, 200);
+  if (text.length < 3) return send(res, 400, { error: "Enter an address." });
+  const key = "geo:" + text.toLowerCase(), hit = cacheGet(key);
+  if (hit) { const { t, ...o } = hit; return send(res, 200, o); }
+  let esriErr = "";
+  if (ESRI_KEY) {
+    try {
+      const u = new URL("https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates");
+      u.search = new URLSearchParams({ f: "json", SingleLine: text, maxLocations: "1", countryCode: "USA", outFields: "StAddr,City,RegionAbbr,Postal", token: ESRI_KEY, ...(q.get("magicKey") ? { magicKey: q.get("magicKey") } : {}) }).toString();
+      // Send this site as the referrer so a key limited to this site still works.
+      const r = await upstream(u, { headers: { "User-Agent": UA, Referer: `https://${req.headers.host}/` } }, 12000);
+      const d = await r.json();
+      if (d.error) esriErr = `Esri: ${d.error.message || "error"}${d.error.code ? " (" + d.error.code + ")" : ""}${(d.error.details || []).length ? " " + d.error.details.join(" ") : ""}`;
+      const c = (d.candidates || [])[0];
+      if (c && c.score >= 80) {
+        const a = c.attributes || {};
+        const out = { lat: c.location.y, lng: c.location.x, label: c.address, source: "esri", addr: { street: a.StAddr || "", city: a.City || "", state: a.RegionAbbr || "", zip: String(a.Postal || "").slice(0, 5) } };
+        cachePut(key, out); return send(res, 200, out);
+      }
+    } catch (e) { esriErr = "Esri did not answer."; }
+    if (esriErr) console.warn("geocode:", esriErr);
+  }
+  try {
+    const u = new URL("https://geocoding.geo.census.gov/geocoder/locations/onelineaddress");
+    u.search = new URLSearchParams({ address: text, benchmark: "Public_AR_Current", format: "json" }).toString();
+    const r = await upstream(u, {}, 15000), d = await r.json();
+    const m = ((d.result || {}).addressMatches || [])[0];
+    if (m) {
+      const c = m.addressComponents || {}, street = String(m.matchedAddress || "").split(",")[0];
+      const title = (x) => String(x || "").toLowerCase().replace(/\b\w/g, (l) => l.toUpperCase()).replace(/\b(Nw|Ne|Sw|Se)\b/g, (d) => d.toUpperCase());
+      const out = { lat: m.coordinates.y, lng: m.coordinates.x, label: m.matchedAddress, source: "census", addr: { street: title(street), city: title(c.city), state: c.state || "", zip: c.zip || "" } };
+      cachePut(key, out); return send(res, 200, out);
+    }
+  } catch (e) { console.warn("geocode: census", e.message); }
+  return send(res, 404, { error: "Address not found. Check the street number and ZIP, or enter coordinates like 39.0488, -77.4201.", esri: esriErr });
+}
+
 async function parcel(q, res) {
   if (!REGRID_TOKEN) return send(res, 404, { error: "no parcel source configured" });
   const lat = num(q.get("lat")), lng = num(q.get("lng"));
@@ -187,6 +226,7 @@ async function api(req, res, p, q, user) {
     if (p === "/api/naip") return await naip(q, res);
     if (p === "/api/buildings") return await buildings(q, res);
     if (p === "/api/parcel") return await parcel(q, res);
+    if (p === "/api/geocode") return await geocode(q, req, res);
 
     if (p === "/api/settings" && m === "GET") return send(res, 200, store.getSettings());
     if (p === "/api/settings" && m === "PUT") { if (!admin) return err(403, "Only admins can change settings."); const before = JSON.parse(JSON.stringify(store.getSettings().markets || {})), beforeC = JSON.parse(JSON.stringify(store.getSettings().costs || {})); const out = store.putSettings(await readBody(req, 2e5), user.u);

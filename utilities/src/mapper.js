@@ -67,13 +67,17 @@ async function suggest(){const q=$("mapAddr").value.trim(),k=esriKey();if(provid
 async function findAddr(){const q=$("mapAddr").value.trim();if(!q)return;
  const m=q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);if(m)return goTo(+m[1],+m[2],null,"");
  const P=provider();
+ if(CFG.server&&P!=="google"){$("mapMsg").textContent="Searching…";try{const s=sugs.find(s=>s.text===q);
+   const r=await fetch(`api/geocode?q=${encodeURIComponent(q)}${s?"&magicKey="+encodeURIComponent(s.magicKey):""}`),d=await r.json();
+   if(!r.ok){$("mapMsg").textContent=(d.error||"Address search failed.")+(d.esri?` (${d.esri})`:"");return}
+   goTo(d.lat,d.lng,d.addr,d.label)}catch(e){$("mapMsg").textContent="Address search failed: the server did not answer. Check your connection and try again."}return}
  if(P==="esri"){try{const s=sugs.find(s=>s.text===q);
    const r=await fetch(`${ESRI_GEO}/findAddressCandidates?f=json&outFields=StAddr,City,RegionAbbr,Postal&maxLocations=1&countryCode=USA&SingleLine=${encodeURIComponent(q)}${s?"&magicKey="+encodeURIComponent(s.magicKey):""}&token=${encodeURIComponent(esriKey())}`);
    const d=await r.json(),c=(d.candidates||[])[0];if(!c){$("mapMsg").textContent=d.error?"Address search failed. Check that the Esri key allows geocoding.":"Address not found.";return}
    const a=c.attributes||{};goTo(c.location.y,c.location.x,{street:a.StAddr||"",city:a.City||"",state:a.RegionAbbr||"",zip:(a.Postal||"").slice(0,5)},c.address)}catch(e){$("mapMsg").textContent="Address search failed."}return}
  if(P==="google"&&window.google){try{const r=await new google.maps.Geocoder().geocode({address:q,region:"us"});const x=r.results[0],C=x.address_components,get=(t,s)=>{const c=C.find(c=>c.types.includes(t));return c?(s?c.short_name:c.long_name):""};
    goTo(x.geometry.location.lat(),x.geometry.location.lng(),{street:[get("street_number"),get("route")].filter(Boolean).join(" "),city:get("locality")||get("sublocality")||get("administrative_area_level_3"),state:get("administrative_area_level_1",1),zip:get("postal_code")},x.formatted_address)}catch(e){$("mapMsg").textContent="Address not found."}return}
- $("mapMsg").textContent="Without a map key, enter coordinates like 39.0488, -78.1858";}
+ $("mapMsg").textContent="Without a map key, enter coordinates like 39.0488, -77.4201";}
 function fillAddress(a){if(!a||!a.street)return;
  if(job.street&&job.street!==a.street&&!confirm(`Replace the job address with ${a.street}?`))return;
  job.street=a.street;job.city=a.city;job.state=a.state;job.zip=a.zip;

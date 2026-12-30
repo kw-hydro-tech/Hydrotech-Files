@@ -65,6 +65,8 @@ At **developers.arcgis.com**, sign in with your Esri account (ArcGIS Location Pl
 3. Under **Referrer URLs**, add your Railway address, for example `https://your-app.up.railway.app`.
 4. Create the key and copy it. It's shown only once, so paste it straight into Railway as `ESRI_API_KEY`.
 
+**Address search** runs on the server. It tries Esri with this key first, then falls back to the free US Census geocoder, so search still works if the key has a problem. When Esri refuses, the message under the search box shows Esri's reason, for example `Invalid Token (498)` (wrong, expired or deleted key) or `403` (Geocoding privilege not turned on). The server log shows the same reason.
+
 The free tier includes a monthly allowance of map tiles and address searches that should cover normal sales volume. Check current limits on Esri's pricing page.
 
 Saved schematics show the outlines, heads and pipe on a white background, with no aerial photo. Automatic detection still reads the public-domain USDA NAIP photos, never the Esri or Google imagery.
