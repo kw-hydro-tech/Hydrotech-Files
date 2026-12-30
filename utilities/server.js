@@ -16,7 +16,7 @@ const OVERPASS_URL = process.env.OVERPASS_URL || "https://overpass-api.de/api/in
 const REGRID_URL = process.env.REGRID_URL || "https://app.regrid.com/api/v2/parcels/point";
 const PUBLIC = path.join(__dirname, "public");
 const UA = "IrrigationHub/1.0";
-// After the move to Irrigation Hub: set HUB_URL (e.g. https://backflow-submit-production.up.railway.app) and every page
+// After the move to Irrigation Hub: set HUB_URL (https://irrigation-utilities-hub.up.railway.app) and every page
 // on this site sends people to Design in the hub. The API stays up so the hub can still copy the data across.
 const HUB_URL = (process.env.HUB_URL || "").replace(/\/$/, "");
 
