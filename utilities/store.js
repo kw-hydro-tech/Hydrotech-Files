@@ -190,7 +190,11 @@ function deleteJob(id, user) {
   fs.unlinkSync(path.join(JOBS, id + ".json")); jobIndex.delete(id);
 }
 
+// For moving to Irrigation Hub: every saved job file, and the activity log file.
+function jobFiles() { return [...jobIndex.keys()].map((id) => path.join(JOBS, id + ".json")).filter((f) => fs.existsSync(f)); }
+
 module.exports = {
+  jobFiles, AUDIT_FILE: AUDIT,
   audit, readAudit,
   recoverAdmin,
   PERSISTENT, needsSetup: () => users.length === 0, users: () => users.map(pub), createUser, updateUser, deleteUser, findUser, pub,

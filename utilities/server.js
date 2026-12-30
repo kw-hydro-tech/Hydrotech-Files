@@ -16,6 +16,9 @@ const OVERPASS_URL = process.env.OVERPASS_URL || "https://overpass-api.de/api/in
 const REGRID_URL = process.env.REGRID_URL || "https://app.regrid.com/api/v2/parcels/point";
 const PUBLIC = path.join(__dirname, "public");
 const UA = "IrrigationHub/1.0";
+// After the move to Irrigation Hub: set HUB_URL (e.g. https://backflow-submit-production.up.railway.app) and every page
+// on this site sends people to Design in the hub. The API stays up so the hub can still copy the data across.
+const HUB_URL = (process.env.HUB_URL || "").replace(/\/$/, "");
 
 // Small in-memory cache so repeat views of the same property don't refetch.
 const cache = new Map();
@@ -243,6 +246,22 @@ async function api(req, res, p, q, user) {
       if (what.length) log("change", b.password != null && self ? "Password changed" : "User updated", user, `${out.name} (${out.u}): ${what.join(", ")}`); if (out.u === user.u) setSession(req, res, store.findUser(user.u)); return send(res, 200, { user: out }); }
     if (um && m === "DELETE") { if (!admin) return err(403, "Only admins can remove users."); const gone = store.findUser(decodeURIComponent(um[1])); store.deleteUser(decodeURIComponent(um[1]), user); log("change", "User removed", user, gone ? `${gone.name} (${gone.u})` : um[1]); return send(res, 200, { ok: true }); }
 
+    // Everything Irrigation Hub needs to take over: settings, people (no passwords), the activity log and every saved job.
+    if (p === "/api/export" && m === "GET") {
+      if (!admin) return err(403, "Only admins can export the data.");
+      const files = store.jobFiles();
+      log("change", "Exported all data", user, `${files.length} saved job${files.length === 1 ? "" : "s"}, for Irrigation Hub`);
+      let auditLines = []; try { auditLines = fs.readFileSync(store.AUDIT_FILE, "utf8").split("\n").filter(Boolean); } catch (e) {}
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      const head = { version: 1, exported: new Date().toISOString(), from: req.headers.host, settings: store.getSettings(), users: store.users(), audit: auditLines.map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean) };
+      res.write(JSON.stringify(head).slice(0, -1) + ',"jobs":[');
+      let n = 0;
+      for (const f of files) {
+        let body; try { body = fs.readFileSync(f); JSON.parse(body); } catch (e) { continue; } // skip a damaged file
+        if (!res.write((n++ ? "," : "") + body)) await new Promise((ok) => res.once("drain", ok));
+      }
+      return res.end("]}");
+    }
     if (p === "/api/audit" && m === "GET") { if (!admin) return err(403, "Only admins can see the activity log."); const k = q.get("kind"); return send(res, 200, store.readAudit(k === "signin" || k === "change" ? k : null, 5000)); }
     if (p === "/api/jobs" && m === "GET") return send(res, 200, { jobs: store.listJobs() });
     if (p === "/api/jobs" && m === "POST") { const b = await readBody(req); const meta = store.saveJob(null, b.job, user); log("change", "Job saved (new)", user, jobLabel(meta)); return send(res, 200, { meta }); }
@@ -269,6 +288,7 @@ http.createServer(async (req, res) => {
     if (p === "/healthz") return send(res, 200, { ok: true, persistent: store.PERSISTENT });
     const user = currentUser(req);
     if (p.startsWith("/api/")) return await api(req, res, p, u.searchParams, user);
+    if (HUB_URL) return send(res, 302, "", "text/plain", { Location: HUB_URL + "/design/" });
     if (p === "/login" || p === "/login.html") {
       if (user) return send(res, 302, "", "text/plain", { Location: "/office" });
       return send(res, 200, fs.readFileSync(path.join(PUBLIC, "login.html")), TYPES[".html"]);

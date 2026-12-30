@@ -103,6 +103,13 @@ Assumptions: Hazen-Williams friction (C 150 for PVC Class 200, 130 for copper) p
 - **Resolution.** NAIP is about 2 ft per pixel, so outlines are a first draft, not survey-grade.
 - **Free data servers.** The USGS imagery server and the public OpenStreetMap server are free and occasionally slow. Results are cached for 6 hours.
 
+## Moving to Irrigation Hub
+
+Design now also runs inside Irrigation Hub (the backflow-submit repo, at `/design/`), with one sign-in for every tool. This site stays up until everyone has moved:
+
+- `GET /api/export` (admins only) gives Irrigation Hub everything it needs: settings, saved jobs, the activity log and the list of users (no passwords). The hub's **Design → Settings → Bring in the old Design site** uses it.
+- Set `HUB_URL` when you're ready to switch; this site's pages then send people to the hub.
+
 ## Settings (environment variables)
 
 | Variable | Default |
@@ -112,6 +119,7 @@ Assumptions: Hazen-Williams friction (C 150 for PVC Class 200, 130 for copper) p
 | `REGRID_TOKEN` | none (the salesman traces the property line) |
 | `APP_PASSWORD` | none (needed once, as the setup code for the first admin) |
 | `DATA_DIR` | the Railway volume path, or `./data` |
+| `HUB_URL` | none. After the move to Irrigation Hub, set it to the hub's address and every page here sends people to Design in the hub (the API stays up for the data copy) |
 | `NAIP_URL` | `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer` |
 | `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` |
 
