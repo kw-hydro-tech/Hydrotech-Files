@@ -1,4 +1,4 @@
-// Irrigation Utilities server. No dependencies: Node 18+ only.
+// Irrigation Hub server. No dependencies: Node 18+ only.
 // Serves the designer and keeps API keys and outside data requests on the server side.
 "use strict";
 const http = require("http");
@@ -15,7 +15,7 @@ const NAIP_URL = (process.env.NAIP_URL || "https://imagery.nationalmap.gov/arcgi
 const OVERPASS_URL = process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter";
 const REGRID_URL = process.env.REGRID_URL || "https://app.regrid.com/api/v2/parcels/point";
 const PUBLIC = path.join(__dirname, "public");
-const UA = "HydroTechUtilities/1.0";
+const UA = "IrrigationHub/1.0";
 
 // Small in-memory cache so repeat views of the same property don't refetch.
 const cache = new Map();
@@ -283,4 +283,4 @@ http.createServer(async (req, res) => {
     console.error(req.url, e.message);
     if (!res.headersSent) send(res, 502, { error: e.name === "AbortError" ? "upstream timed out" : "upstream error" });
   }
-}).listen(PORT, () => console.log(`Irrigation Utilities on :${PORT} · data ${store.PERSISTENT ? "on volume" : "NOT persistent (attach a Railway volume)"}`));
+}).listen(PORT, () => console.log(`Irrigation Hub on :${PORT} · data ${store.PERSISTENT ? "on volume" : "NOT persistent (attach a Railway volume)"}`));

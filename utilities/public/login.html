@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in · Irrigation Utilities</title>
+<title>Sign in · Irrigation Hub</title>
 <meta name="theme-color" content="#0f3460">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
@@ -74,7 +74,7 @@ input:focus{outline:none;border-color:var(--brand);background:var(--panel);box-s
 }
 </style></head><body>
 <aside class="side" aria-hidden="true">
-  <div class="logo"><i><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="#fff"/></svg></i>Irrigation Utilities</div>
+  <div class="logo"><i><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="#fff"/></svg></i>Irrigation Hub</div>
   <svg class="art" viewBox="0 0 600 520" fill="none">
     <path d="M70 40 L540 70 L560 470 L40 490 Z" stroke="#9fe0bf" stroke-opacity=".55" stroke-width="2" stroke-dasharray="7 6" fill="#3fb37f" fill-opacity=".09"/>
     <rect x="210" y="200" width="170" height="130" rx="4" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
@@ -142,7 +142,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest(".off");if(
  if(e.target.id==="out"){await post("/api/logout");location.replace("/login")}});
 if(location.pathname==="/office")showPicker();
 if(location.pathname!=="/office")fetch("/api/setup").then(r=>r.json()).then(d=>{if(!d.needsSetup)return;setup=true;
- $("ttl").textContent="Set up Irrigation Utilities";$("sub").textContent="Create the first admin account.";document.querySelector(".foot").hidden=true;$("setupOnly").hidden=$("pw2Wrap").hidden=false;$("go").textContent="Create admin account";
+ $("ttl").textContent="Set up Irrigation Hub";$("sub").textContent="Create the first admin account.";document.querySelector(".foot").hidden=true;$("setupOnly").hidden=$("pw2Wrap").hidden=false;$("go").textContent="Create admin account";
  $("pw").autocomplete="new-password";$("note").textContent=d.codeConfigured?"The setup code is the APP_PASSWORD value set in Railway.":"Set APP_PASSWORD in Railway first. It becomes the setup code for this page.";}).catch(()=>{});
 document.addEventListener("click",e=>{if(e.target.id==="forgot"){recover=true;$("ttl").textContent="Reset admin password";$("sub").textContent="Not an admin? Ask an admin to reset yours in Settings → Users.";document.querySelector(".foot").hidden=true;
  $("setupOnly").hidden=$("pw2Wrap").hidden=false;$("name").parentElement.hidden=true;$("pw").autocomplete="new-password";$("pw").previousSibling.textContent="New password";

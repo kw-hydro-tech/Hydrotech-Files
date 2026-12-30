@@ -20,7 +20,7 @@ function bgHref(forExport){const b=job.bg;if(!b)return"";if(!b.geo)return b.src;
 
 async function loadCfg(){try{const r=await fetch("api/config");if(r.ok){CFG=Object.assign(CFG,await r.json(),{server:true})}}catch(e){}renderMapBox()}
 function renderMapBox(){const B=$("mapBox");if(!B)return;const g=job.bg&&job.bg.geo;
- if(!CFG.server){$("mapNote").textContent="Address search and auto-mapping run on the hosted Irrigation Utilities site.";}
+ if(!CFG.server){$("mapNote").textContent="Address search and auto-mapping run on the hosted Irrigation Hub site.";}
  else $("mapNote").textContent=g?`Aerial set at ${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}. Auto-map outlines the house, driveway, walks, beds and lawn for you to check.`:"Search the address, frame the lot, and the drawing, scale and outlines are set for you.";
  $("mapAuto").disabled=!g||!CFG.server;$("mapOpen").disabled=!CFG.server;
  const C=mapCfg();$("mapBed").value=C.bed;$("mapWoods").checked=C.woods;$("mapKeyRow").hidden=!!(CFG.mapsKey||CFG.esriKey)||!CFG.server;}

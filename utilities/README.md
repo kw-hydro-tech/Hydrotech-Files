@@ -1,4 +1,4 @@
-# Irrigation Utilities: Install Designer + Site Mapper
+# Irrigation Hub: Design (install designer + site mapper)
 
 The salesman types an address and frames the lot on satellite view (Esri World Imagery, or Google if you use a Google key instead). The site mapper then:
 

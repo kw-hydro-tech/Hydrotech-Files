@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
-<title>Irrigation Utilities</title>
+<title>Design · Irrigation Hub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -52,6 +52,7 @@ table.alog td.ip{white-space:nowrap;color:var(--muted);font:12px var(--f-mono)}
 header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;
   display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:60px}
+.tooltag{font:600 11px var(--f-body);font-style:normal;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px;margin-left:2px}
 .brand{font-family:var(--f-display);font-weight:800;letter-spacing:.01em;font-size:17px;color:var(--brand);display:flex;align-items:center;gap:7px;white-space:nowrap}
 .brand small{font-family:var(--f-body);font-weight:500;color:var(--muted);font-size:12px;letter-spacing:0}
 nav.steps{display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:9px;margin:0 auto}
@@ -79,7 +80,7 @@ a.officebtn:hover{border-color:var(--brand);color:var(--brand)}
 .menu-pop .mh{padding:8px 10px 9px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 .menu-pop .mh b{display:block;color:var(--ink);font-size:13px}
 @media (max-width:1180px){nav.steps{order:5;margin:0;width:100%;justify-content:center}.hdr-right{margin-left:auto}}
-@media (max-width:640px){.jobinfo{display:none}.brand span{display:none}nav.steps{justify-content:space-between}nav.steps button{padding:6px 7px;gap:5px;font-size:12px}nav.steps button i{display:none}
+@media (max-width:640px){.jobinfo{display:none}.brand span,.tooltag{display:none}nav.steps{justify-content:space-between}nav.steps button{padding:6px 7px;gap:5px;font-size:12px}nav.steps button i{display:none}
  .wsteps button{overflow:hidden}.wsteps li:not(:has(.cur)){flex:0 0 auto}.wsteps button:not(.cur) span{display:none}}
 .apps{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:8px}.apps .app{padding:5px 10px;border-radius:6px;font:600 12px var(--f-body);color:var(--muted);text-decoration:none}.apps .app.on{background:var(--brand-soft);color:var(--brand)}.apps a.app:hover{color:var(--brand)}
 main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px;max-width:1500px;margin:0 auto}
@@ -255,7 +256,7 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--brand)}
 </style>
 
 <header class="bar">
-  <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Irrigation Utilities</span></div>
+  <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg><span>Irrigation Hub</span><em class="tooltag">Design</em></div>
   <a class="officebtn" id="officeSwitch" href="office" title="Switch office"><span id="mkChip"></span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
   <nav class="steps" role="tablist">
     <button role="tab" data-tab="job" aria-selected="true"><i>1</i>Job &amp; site</button>
@@ -1320,7 +1321,7 @@ function bgHref(forExport){const b=job.bg;if(!b)return"";if(!b.geo)return b.src;
 
 async function loadCfg(){try{const r=await fetch("api/config");if(r.ok){CFG=Object.assign(CFG,await r.json(),{server:true})}}catch(e){}renderMapBox()}
 function renderMapBox(){const B=$("mapBox");if(!B)return;const g=job.bg&&job.bg.geo;
- if(!CFG.server){$("mapNote").textContent="Address search and auto-mapping run on the hosted Irrigation Utilities site.";}
+ if(!CFG.server){$("mapNote").textContent="Address search and auto-mapping run on the hosted Irrigation Hub site.";}
  else $("mapNote").textContent=g?`Aerial set at ${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}. Auto-map outlines the house, driveway, walks, beds and lawn for you to check.`:"Search the address, frame the lot, and the drawing, scale and outlines are set for you.";
  $("mapAuto").disabled=!g||!CFG.server;$("mapOpen").disabled=!CFG.server;
  const C=mapCfg();$("mapBed").value=C.bed;$("mapWoods").checked=C.woods;$("mapKeyRow").hidden=!!(CFG.mapsKey||CFG.esriKey)||!CFG.server;}
