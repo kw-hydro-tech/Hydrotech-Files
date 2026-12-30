@@ -1,33 +1,106 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign in · Irrigation Utilities</title>
+<meta name="theme-color" content="#0f3460">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#f3f6f8;--panel:#fff;--ink:#13232f;--muted:#5b6b78;--line:#d6dee5;--brand:#1d4e89;--brand-ink:#fff;--bad:#b3261e;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0f171e;--panel:#16212b;--ink:#e6edf3;--muted:#93a4b3;--line:#2a3946;--brand:#6ea8ef;--brand-ink:#0b1622;--bad:#ff8a80;color-scheme:dark}}
+:root{--bg:#f4f7fa;--panel:#fff;--ink:#13232f;--muted:#5b6b78;--line:#d6dee5;--field:#f8fafc;--brand:#1d4e89;--brand-2:#0f3460;--brand-ink:#fff;--accent:#3fb37f;--bad:#b3261e;--warn:#9a5b00;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d141b;--panel:#121c25;--ink:#e6edf3;--muted:#93a4b3;--line:#283745;--field:#0f1820;--brand:#6ea8ef;--brand-ink:#0b1622;--bad:#ff8a80;--warn:#f0b35a;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:15px/1.45 "Inter",system-ui,sans-serif;padding:24px}
-.card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px}
-.brand{display:flex;align-items:center;gap:9px;font:800 21px "Archivo",Arial,sans-serif;color:var(--brand);margin-bottom:4px}
-.sub{color:var(--muted);font-size:13px;margin:0 0 22px}
-label{display:block;font-size:13px;font-weight:600;margin:0 0 14px}
-input{display:block;width:100%;margin-top:6px;padding:10px 11px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:15px "Inter",system-ui,sans-serif}
-input:focus{outline:2px solid var(--brand);outline-offset:1px}
-button{width:100%;padding:11px;border:0;border-radius:6px;background:var(--brand);color:var(--brand-ink);font:600 15px "Inter",system-ui,sans-serif;cursor:pointer;margin-top:6px}
-button:disabled{opacity:.6;cursor:default}
-.err{color:var(--bad);font-size:13px;min-height:20px;margin:10px 0 0}
-.note{color:var(--muted);font-size:12px;margin-top:18px}
-.offs{display:grid;gap:10px;margin-top:4px}
-.off{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 15px "Inter",system-ui,sans-serif;text-align:left;cursor:pointer}
-.off:hover,.off:focus-visible{border-color:var(--brand);outline:none}
-.off.last{border-color:var(--brand)}
-.off small{color:var(--muted);font-weight:500;font-size:12px}
-.link{background:none;border:0;padding:0;margin:0;width:auto;color:var(--brand);font:600 12px "Inter",system-ui,sans-serif;cursor:pointer;text-decoration:underline}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter",system-ui,sans-serif;display:grid;grid-template-columns:minmax(380px,1.05fr) 1fr;min-height:100vh}
+/* brand side */
+.side{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 0% 0%,#24609f 0%,#16477c 40%,#0b2c52 100%);color:#fff;padding:44px 52px;display:flex;flex-direction:column}
+.side .logo{display:flex;align-items:center;gap:10px;font:800 22px "Archivo",Arial,sans-serif;letter-spacing:-.01em;position:relative;z-index:2}
+.side .logo i{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.side .pitch{margin-top:auto;position:relative;z-index:2;max-width:460px}
+.side h1{font:800 clamp(30px,3.2vw,42px)/1.08 "Archivo",Arial,sans-serif;margin:0 0 14px;letter-spacing:-.02em}
+.side h1 em{font-style:normal;color:#9fe0bf}
+.side p{margin:0;color:rgba(255,255,255,.78);font-size:15px;max-width:400px}
+.feats{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.feats li{font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.brands{position:relative;z-index:2;margin-top:34px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16);font-size:12px;color:rgba(255,255,255,.62)}
+.brands b{display:block;font-weight:600;color:rgba(255,255,255,.85);margin-top:4px;font-size:13px;line-height:1.7}
+.art{position:absolute;right:-50px;top:78px;height:min(42vh,460px);width:auto;max-width:80%;opacity:.95;z-index:1;pointer-events:none}
+@media (max-height:700px){.art{display:none}}
+.art .arc{transform-box:fill-box;transform-origin:center;animation:breathe 5s ease-in-out infinite}
+.art .arc:nth-of-type(2n){animation-delay:-1.7s}.art .arc:nth-of-type(3n){animation-delay:-3.1s}
+@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.art .arc{animation:none}}
+/* form side */
+.main{display:grid;place-items:center;padding:40px 28px}
+.card{width:100%;max-width:400px}
+.mlogo{display:none}
+h2{font:800 28px/1.15 "Archivo",Arial,sans-serif;margin:0 0 6px;letter-spacing:-.015em}
+.sub{color:var(--muted);font-size:14px;margin:0 0 28px}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 16px;position:relative}
+input{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);font:15px "Inter",system-ui,sans-serif;transition:border-color .15s,box-shadow .15s,background .15s}
+input:hover{border-color:color-mix(in srgb,var(--brand) 35%,var(--line))}
+input:focus{outline:none;border-color:var(--brand);background:var(--panel);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)}
+.pwrow{position:relative}
+.pwrow input{padding-right:64px}
+.eye{position:absolute;right:6px;bottom:6px;width:auto;margin:0;padding:6px 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:600 12px "Inter",system-ui,sans-serif;cursor:pointer}
+.eye:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.caps{color:var(--warn);font-size:12px;font-weight:600;margin:-8px 0 12px}
+.go{width:100%;padding:13px;border:0;border-radius:9px;background:var(--brand);color:var(--brand-ink);font:700 15px "Inter",system-ui,sans-serif;cursor:pointer;margin-top:8px;box-shadow:0 1px 2px rgba(15,52,96,.25),0 6px 18px -6px rgba(29,78,137,.55);transition:transform .1s,filter .15s}
+.go:hover{filter:brightness(1.07)}.go:active{transform:translateY(1px)}
+.go:disabled{opacity:.6;cursor:default;transform:none}
+.err{color:var(--bad);font-size:13px;min-height:20px;margin:12px 0 0}
+.note{color:var(--muted);font-size:13px;margin-top:14px}
+.link{background:none;border:0;padding:0;margin:0;width:auto;color:var(--brand);font:600 13px "Inter",system-ui,sans-serif;cursor:pointer}
+.link:hover{text-decoration:underline}
+.foot{margin-top:40px;color:var(--muted);font-size:12px}
+/* office picker */
+.offs{display:grid;gap:10px;margin-top:2px}
+.off{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:600 15px "Inter",system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .1s}
+.off:hover,.off:focus-visible{border-color:var(--brand);outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent)}
+.off:active{transform:translateY(1px)}
+.off .ini{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:800 14px "Archivo",Arial,sans-serif;color:#fff}
+.off .nm{flex:1;min-width:0}
+.off small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.off .chev{color:var(--muted);font-size:18px}
+.off.last{border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.off.last small{color:var(--brand);font-weight:600}
 [hidden]{display:none!important}
+@media (max-width:900px){
+ body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .side{padding:22px 24px 24px}
+ .side .pitch,.brands,.art{display:none}
+ .side::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Ccircle cx='100' cy='30' r='26' fill='none' stroke='%23fff' stroke-opacity='.12'/%3E%3Ccircle cx='100' cy='30' r='3' fill='%23fff' fill-opacity='.3'/%3E%3C/svg%3E") right center/auto 100% no-repeat}
+ .main{place-items:start center;padding:28px 22px}
+}
 </style></head><body>
-<main class="card">
-  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="currentColor"/></svg>Irrigation Utilities</div>
+<aside class="side" aria-hidden="true">
+  <div class="logo"><i><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13z" fill="#fff"/></svg></i>Irrigation Utilities</div>
+  <svg class="art" viewBox="0 0 600 520" fill="none">
+    <path d="M70 40 L540 70 L560 470 L40 490 Z" stroke="#9fe0bf" stroke-opacity=".55" stroke-width="2" stroke-dasharray="7 6" fill="#3fb37f" fill-opacity=".09"/>
+    <rect x="210" y="200" width="170" height="130" rx="4" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+    <rect x="245" y="330" width="60" height="40" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".25"/>
+    <path d="M120 440 C150 360 160 330 210 320" stroke="#fff" stroke-opacity=".18" stroke-width="26" stroke-linecap="round"/>
+    <path d="M90 470 L120 440 L210 330" stroke="#7fb6f2" stroke-width="3" stroke-linecap="round"/>
+    <path d="M210 330 L420 340 L470 200 L470 110" stroke="#7fb6f2" stroke-width="3" stroke-linecap="round"/>
+    <g stroke="#7fb6f2" stroke-opacity=".7" stroke-width="1.6">
+      <path d="M420 340 L510 430 M420 340 L340 430 M470 200 L520 250 M470 110 L380 90 M470 110 L520 100 M210 330 L120 250 M120 250 L110 130 M120 250 L180 160"/>
+    </g>
+    <g fill="#3fb37f" fill-opacity=".16" stroke="#9fe0bf" stroke-opacity=".5">
+      <circle class="arc" cx="510" cy="430" r="62"/><circle class="arc" cx="340" cy="430" r="62"/><circle class="arc" cx="520" cy="250" r="58"/>
+      <circle class="arc" cx="380" cy="90" r="60"/><circle class="arc" cx="520" cy="100" r="44"/><circle class="arc" cx="120" cy="250" r="64"/>
+      <circle class="arc" cx="110" cy="130" r="58"/><circle class="arc" cx="180" cy="160" r="44"/>
+    </g>
+    <g fill="#fff"><circle cx="510" cy="430" r="5"/><circle cx="340" cy="430" r="5"/><circle cx="520" cy="250" r="5"/><circle cx="380" cy="90" r="5"/><circle cx="520" cy="100" r="5"/><circle cx="120" cy="250" r="5"/><circle cx="110" cy="130" r="5"/><circle cx="180" cy="160" r="5"/></g>
+    <rect x="414" y="334" width="12" height="12" rx="2" fill="#9fe0bf"/><rect x="464" y="194" width="12" height="12" rx="2" fill="#9fe0bf"/><rect x="204" y="324" width="12" height="12" rx="2" fill="#9fe0bf"/>
+    <path d="M84 464 l12 12 M96 464 l-12 12" stroke="#fff" stroke-width="2.5"/>
+  </svg>
+  <div class="pitch">
+    <h1>Design the system.<br><em>Price it.</em> Send it.</h1>
+    <p>Map the property, lay out heads, pipe and wire, check pressure and coverage, and build the estimate and paperwork in one place.</p>
+    <ul class="feats"><li>Auto layout</li><li>Hydraulics</li><li>Coverage</li><li>ServiceTitan estimate</li><li>Customer quote</li></ul>
+  </div>
+  <div class="brands">Shared by<b>Hydro-Tech Irrigation · Quality Irrigation · Pro Outdoor · Ecosystems Total Outdoor Solutions</b></div>
+</aside>
+<main class="main"><div class="card">
+  <h2 id="ttl">Welcome back</h2>
   <p class="sub" id="sub">Sign in to continue.</p>
   <form id="f" autocomplete="on">
     <div id="setupOnly" hidden>
@@ -35,9 +108,10 @@ button:disabled{opacity:.6;cursor:default}
       <label>Your name<input id="name" autocomplete="name"></label>
     </div>
     <label>Username<input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-    <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
-    <label id="pw2Wrap" hidden>Confirm password<input id="pw2" type="password" autocomplete="new-password"></label>
-    <button id="go">Sign in</button>
+    <label class="pwrow">Password<input id="pw" type="password" autocomplete="current-password" required><button class="eye" type="button" data-eye="pw" aria-label="Show password">Show</button></label>
+    <label class="pwrow" id="pw2Wrap" hidden>Confirm password<input id="pw2" type="password" autocomplete="new-password"><button class="eye" type="button" data-eye="pw2" aria-label="Show password">Show</button></label>
+    <p class="caps" id="caps" hidden>Caps Lock is on</p>
+    <button class="go" id="go">Sign in</button>
     <p class="err" id="err" role="alert"></p>
   </form>
   <p class="note" id="note"><button class="link" id="forgot" type="button">Forgot your password?</button></p>
@@ -46,27 +120,29 @@ button:disabled{opacity:.6;cursor:default}
     <p class="err" id="perr" role="alert"></p>
     <p class="note"><span id="who"></span> · <button class="link" id="out" type="button">Sign out</button></p>
   </div>
-</main>
+  <p class="foot">Need an account? Ask an admin to add you in Settings → Users.</p>
+</div></main>
 <script>
 const $=id=>document.getElementById(id);let setup=false,recover=false;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const OCOL={htic:"#1d4e89",quality:"#0f7b6c",pro:"#b4532a",eco:"#4d7c2a"},ini=n=>n.split(/\s+/).filter(w=>/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join("");
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
 async function showPicker(){
  const r=await fetch("/api/offices");if(r.status===401){location.replace("/login");return}const d=await r.json();
  if(d.offices.length===1){await post("/api/office",{id:d.offices[0].id});location.replace("/");return}
- $("f").hidden=$("note").hidden=true;$("pick").hidden=false;$("sub").textContent="Choose the office you're working for.";
+ $("f").hidden=$("note").hidden=document.querySelector(".foot").hidden=true;$("pick").hidden=false;$("ttl").textContent="Choose your office";$("sub").textContent="Pricing, packages and saved jobs follow the office you pick. You can switch later from the header.";
  $("who").textContent="Signed in as "+(d.user&&d.user.name||"");
  const cur=(d.current&&d.current.id)||d.last;
- $("offs").innerHTML=d.offices.length?d.offices.map(o=>`<button class="off${o.id===cur?" last":""}" data-id="${esc(o.id)}">${esc(o.name)}${o.id===cur?"<small>Last used</small>":""}</button>`).join(""):"<p class=err>You don't have access to any office. Ask an admin.</p>";
+ $("offs").innerHTML=d.offices.length?d.offices.map(o=>`<button class="off${o.id===cur?" last":""}" data-id="${esc(o.id)}"><span class="ini" style="background:${OCOL[o.id]||"#1d4e89"}">${esc(ini(o.name))}</span><span class="nm">${esc(o.name)}${o.id===cur?"<small>Last used</small>":""}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""):"<p class=err>You don't have access to any office. Ask an admin.</p>";
  const b=document.querySelector(".off.last")||document.querySelector(".off");if(b)b.focus();}
 document.addEventListener("click",async e=>{const b=e.target.closest(".off");if(b){b.disabled=true;const r=await post("/api/office",{id:b.dataset.id});if(r.ok){location.replace("/");return}
   const d=await r.json().catch(()=>({}));$("perr").textContent=d.error||"Couldn't select that office.";b.disabled=false}
  if(e.target.id==="out"){await post("/api/logout");location.replace("/login")}});
 if(location.pathname==="/office")showPicker();
 if(location.pathname!=="/office")fetch("/api/setup").then(r=>r.json()).then(d=>{if(!d.needsSetup)return;setup=true;
- $("sub").textContent="First-time setup: create the admin account.";$("setupOnly").hidden=$("pw2Wrap").hidden=false;$("go").textContent="Create admin account";
+ $("ttl").textContent="Set up Irrigation Utilities";$("sub").textContent="Create the first admin account.";document.querySelector(".foot").hidden=true;$("setupOnly").hidden=$("pw2Wrap").hidden=false;$("go").textContent="Create admin account";
  $("pw").autocomplete="new-password";$("note").textContent=d.codeConfigured?"The setup code is the APP_PASSWORD value set in Railway.":"Set APP_PASSWORD in Railway first. It becomes the setup code for this page.";}).catch(()=>{});
-document.addEventListener("click",e=>{if(e.target.id==="forgot"){recover=true;$("sub").innerHTML="<b>Reset an admin password.</b> Not an admin? Ask an admin to reset yours in Settings → Users.";
+document.addEventListener("click",e=>{if(e.target.id==="forgot"){recover=true;$("ttl").textContent="Reset admin password";$("sub").textContent="Not an admin? Ask an admin to reset yours in Settings → Users.";document.querySelector(".foot").hidden=true;
  $("setupOnly").hidden=$("pw2Wrap").hidden=false;$("name").parentElement.hidden=true;$("pw").autocomplete="new-password";$("pw").previousSibling.textContent="New password";
  $("go").textContent="Reset password and sign in";$("note").innerHTML='The setup code is the APP_PASSWORD value in Railway (your service → Variables). · <button class="link" id="back" type="button">Back to sign in</button>';$("code").focus()}
  if(e.target.id==="back")location.reload()});
@@ -79,5 +155,8 @@ $("f").onsubmit=async e=>{e.preventDefault();$("err").textContent="";const two=s
   const d=await r.json().catch(()=>({}));if(r.ok){location.replace("/office");return}$("err").textContent=d.error||"Sign-in failed.";}
  catch(err){$("err").textContent="Can't reach the server. Check your connection."}
  $("go").disabled=false;};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(!b)return;e.preventDefault();const i=$(b.dataset.eye),show=i.type==="password";i.type=show?"text":"password";b.textContent=show?"Hide":"Show";b.setAttribute("aria-label",show?"Hide password":"Show password");i.focus()});
+["pw","pw2","code"].forEach(id=>["keyup","keydown"].forEach(ev=>$(id).addEventListener(ev,e=>{if(e.getModifierState)$("caps").hidden=!e.getModifierState("CapsLock")})));
+if(location.pathname!=="/office"&&matchMedia("(pointer:fine)").matches)$("u").focus();
 </script>
 </body></html>
